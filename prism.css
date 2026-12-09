@@ -1,71 +1,112 @@
-/* Dark base + visible aurora/prism layers. This overrides the old rainbow body gradient. */
+/* Sharp, dimensional prism lighting with hard-spectrum facets. */
 :root {
   --prism-x: 50%;
   --prism-y: 45%;
+  --prism-tilt-x: 0deg;
+  --prism-tilt-y: 0deg;
 }
 
 html {
-  background: #080713;
+  background: #070611;
 }
 
 body {
   position: relative;
   isolation: isolate;
   overflow-x: hidden;
-  background: linear-gradient(145deg, #090817 0%, #11102a 48%, #0a1020 100%) !important;
+  background:
+    radial-gradient(circle at 50% 45%, #18172f 0%, #0b0a18 58%, #05050d 100%) !important;
+  perspective: 1000px;
 }
 
+/* Sharp refracted color bands. */
 body::before {
   position: fixed;
   z-index: 0;
-  inset: 0;
+  inset: -14%;
   content: "";
   pointer-events: none;
-  opacity: .9;
   background:
-    radial-gradient(ellipse 42rem 34rem at var(--prism-x) var(--prism-y), rgb(255 61 127 / 34%), transparent 72%),
-    radial-gradient(ellipse 37rem 32rem at calc(100% - var(--prism-x)) calc(100% - var(--prism-y)), rgb(84 74 255 / 33%), transparent 72%),
-    radial-gradient(ellipse 42rem 34rem at 12% 90%, rgb(0 211 214 / 23%), transparent 72%),
-    conic-gradient(from 25deg at 50% 50%, rgb(255 214 10 / 10%), rgb(61 255 162 / 12%), rgb(56 196 255 / 13%), rgb(151 76 255 / 18%), rgb(255 61 127 / 15%), rgb(255 214 10 / 10%));
-  background-size: 100% 100%, 100% 100%, 100% 100%, 180% 180%;
-  background-position: center, center, center, 0% 50%;
-  filter: saturate(135%);
-  animation: prism-drift 24s ease-in-out infinite alternate;
-  transition: opacity 350ms ease;
+    conic-gradient(from 215deg at var(--prism-x) var(--prism-y),
+      transparent 0deg,
+      rgb(255 48 126 / 88%) 18deg,
+      rgb(255 214 10 / 88%) 43deg,
+      rgb(78 255 172 / 90%) 68deg,
+      rgb(54 203 255 / 92%) 93deg,
+      rgb(119 87 255 / 90%) 118deg,
+      rgb(255 48 126 / 88%) 143deg,
+      transparent 168deg,
+      transparent 360deg),
+    radial-gradient(circle 13rem at var(--prism-x) var(--prism-y), rgb(255 255 255 / 24%), transparent 58%),
+    linear-gradient(135deg, #080713 10%, #13112b 48%, #07131c 78%, #05050d 100%);
+  background-size: 180% 180%, 100% 100%, 100% 100%;
+  background-position: 48% 50%, center, center;
+  filter: contrast(1.22) saturate(1.45);
+  transform-origin: 50% 50%;
+  transform:
+    translate3d(0, 0, 0)
+    rotateX(var(--prism-tilt-x))
+    rotateY(var(--prism-tilt-y))
+    scale(1.08);
+  animation: prism-depth 18s ease-in-out infinite alternate;
+  transition: transform 240ms cubic-bezier(.2,.7,.2,1), background-position 240ms ease-out;
 }
 
+/* Geometric faceted overlays create a clear 3D prism surface. */
 body::after {
   position: fixed;
   z-index: 0;
-  inset: 0;
+  inset: -10%;
   content: "";
   pointer-events: none;
-  opacity: .12;
-  background-image: linear-gradient(rgb(255 255 255 / 10%) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 10%) 1px, transparent 1px);
-  background-size: 64px 64px;
-  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
+  opacity: .88;
+  background:
+    linear-gradient(150deg, transparent 0 21%, rgb(255 255 255 / 8%) 21.3% 21.8%, transparent 22.1% 100%),
+    linear-gradient(31deg, transparent 0 57%, rgb(52 220 255 / 12%) 57.2% 58%, transparent 58.3% 100%),
+    linear-gradient(118deg, transparent 0 36%, rgb(255 214 10 / 10%) 36.2% 37.2%, transparent 37.5% 100%),
+    radial-gradient(circle at var(--prism-x) var(--prism-y), rgb(255 255 255 / 13%) 0 1%, transparent 18%),
+    repeating-linear-gradient(115deg, transparent 0 74px, rgb(255 255 255 / 3%) 75px 76px, transparent 77px 148px);
+  filter: drop-shadow(0 0 18px rgb(120 210 255 / 8%));
+  transform:
+    translateZ(-80px)
+    rotateX(var(--prism-tilt-x))
+    rotateY(var(--prism-tilt-y));
+  transition: transform 260ms cubic-bezier(.2,.7,.2,1);
 }
 
 .app-card {
   position: relative;
-  z-index: 1;
-  background: rgb(13 12 27 / 78%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  z-index: 2;
+  background: rgb(11 10 24 / 82%);
+  box-shadow:
+    0 34px 90px rgb(0 0 0 / 48%),
+    0 8px 30px rgb(82 157 255 / 8%),
+    inset 0 1px 0 rgb(255 255 255 / 13%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  backdrop-filter: blur(20px) saturate(175%);
+  transform-style: preserve-3d;
 }
 
-.toast { z-index: 5; }
-
-@keyframes prism-drift {
-  0% { background-position: center, center, center, 0% 50%; }
-  100% { background-position: center, center, center, 100% 50%; }
+@keyframes prism-depth {
+  0% {
+    background-position: 38% 42%, center, center;
+    filter: contrast(1.18) saturate(1.38);
+  }
+  100% {
+    background-position: 62% 58%, center, center;
+    filter: contrast(1.28) saturate(1.52);
+  }
 }
 
 @media (max-width: 600px) {
-  body::before { opacity: .72; }
-  body::after { background-size: 44px 44px; }
+  body::before { inset: -8%; opacity: .82; }
+  body::after { opacity: .62; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  body::before { animation: none; transition: none; }
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+    transition: none;
+  }
 }
