@@ -1,39 +1,36 @@
 /* -------------------------------------------------------------
-   DDB Vault – UI Styling (Glass‑morphism + Prism background)
+   DDB Vault – Vibrant Glass‑morphism UI
    ------------------------------------------------------------- */
 :root {
-    --primary:        #6c5ce7;
-    --primary-dark:   #5649c0;
-    --secondary:      #a29bfe;
-    --accent:         #fd79a8;
+    --primary:        #6c5ce7;   /* purple */
+    --secondary:      #00b894;   /* teal */
+    --accent:         #fd79a8;   /* pink */
     --dark:           #2d3436;
-    --light:          #f5f6fa;
+    --light:          #ffffff;
     --glass:          rgba(255,255,255,0.12);
     --glass-border:   rgba(255,255,255,0.2);
     --shadow:         0 8px 32px rgba(0,0,0,0.2);
-    --transition:    all 0.3s ease;
+    --transition:     all 0.3s ease;
 }
 
-/* reset & base fonts */
-* {
-    margin:0; padding:0; box-sizing:border-box;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-body {
+/* reset */
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+body{
     min-height:100vh;
     background:#1a1a2e;
-    display:flex; justify-content:center; align-items:center;
-    overflow:hidden;
-    color:var(--light);
+    display:flex;justify-content:center;align-items:center;
+    overflow:hidden;color:var(--light);
 }
-.prism-bg {
+
+/* animated prism background (no static image) */
+.prism-bg{
     position:fixed; inset:0;
     background:linear-gradient(45deg,
-        rgba(108,92,231,0.1) 0%,
-        rgba(162,155,254,0.1) 25%,
-        rgba(253,121,168,0.1) 50%,
-        rgba(108,92,231,0.1) 75%,
-        rgba(162,155,254,0.1) 100%);
+        rgba(108,92,231,.1) 0%,
+        rgba(162,155,254,.1) 25%,
+        rgba(253,121,168,.1) 50%,
+        rgba(108,92,231,.1) 75%,
+        rgba(162,155,254,.1) 100%);
     background-size:400% 400%;
     animation:prismShift 15s ease infinite;
     z-index:-1;
@@ -43,8 +40,10 @@ body {
     50%{background-position:100% 50%}
     100%{background-position:0% 50%}
 }
+
+/* container */
 .container{
-    width:90%; max-width:1000px;
+    width:90%;max-width:1000px;
     background:var(--glass);
     backdrop-filter:blur(15px);
     border-radius:24px;
@@ -54,14 +53,13 @@ body {
     position:relative;
 }
 .container::before{
-    content:''; position:absolute; top:0; left:0;
-    width:100%; height:8px;
+    content:'';position:absolute;top:0;left:0;
+    width:100%;height:8px;
     background:linear-gradient(90deg,var(--primary),var(--accent));
 }
-header{
-    text-align:center; margin-bottom:2.5rem;
-    animation:slideDown .6s ease-out;
-}
+
+/* header */
+header{text-align:center;margin-bottom:2.5rem;animation:slideDown .6s ease-out;}
 @keyframes slideDown{
     from{opacity:0;transform:translateY(-20px)}
     to{opacity:1;transform:translateY(0)}
@@ -75,103 +73,100 @@ h1{
     margin-bottom:.5rem;
     font-weight:700;
 }
-.subtitle{ color:var(--secondary); font-weight:300; }
+.subtitle{color:var(--secondary);font-weight:300;}
 
-/* ---- Tabs ---- */
+/* tabs */
 .tabs{
-    display:flex; gap:.5rem;
-    margin-bottom:2rem;
+    display:flex;gap:.5rem;margin-bottom:2rem;
     border-bottom:1px solid var(--glass-border);
 }
 .tab{
-    flex:1; padding:1rem;
-    background:transparent; border:none;
-    color:var(--secondary); cursor:pointer;
-    font-size:1rem; font-weight:500;
+    flex:1;padding:1rem;
+    background:transparent;border:none;
+    color:var(--secondary);cursor:pointer;
+    font-size:1rem;font-weight:500;
     transition:var(--transition);
     position:relative;
-    display:flex; align-items:center; justify-content:center;
+    display:flex;align-items:center;justify-content:center;
     gap:.5rem;
 }
-.tab.active{ color:var(--primary); }
+.tab.active{color:var(--primary);}
 .tab.active::after{
-    content:''; position:absolute; bottom:-1px; left:0;
-    width:100%; height:2px;
+    content:'';position:absolute;bottom:-1px;left:0;
+    width:100%;height:2px;
     background:linear-gradient(90deg,var(--primary),var(--accent));
 }
-.tab:hover{ color:var(--primary); }
+.tab:hover{color:var(--primary);}
 
-.tab-content{
-    display:none; animation:fadeIn .5s ease-out;
-}
-.tab-content.active{ display:block; }
+/* panels */
+.tab-content{display:none;animation:fadeIn .5s ease-out;}
+.tab-content.active{display:block;}
 @keyframes fadeIn{
     from{opacity:0;transform:translateY(10px)}
     to{opacity:1;transform:translateY(0)}
 }
 
-/* ---- Form elements ---- */
-.form-group{ margin-bottom:1.5rem; }
+/* form elements */
+.form-group{margin-bottom:1.5rem;}
 label{
-    display:block; margin-bottom:.5rem;
-    font-weight:500; color:var(--light);
+    display:block;margin-bottom:.5rem;
+    font-weight:500;color:var(--light);
 }
 textarea, input{
-    width:100%; padding:1rem;
-    border-radius:12px; border:1px solid var(--glass-border);
-    background:rgba(255,255,255,0.05);
-    color:var(--light); font-family:inherit;
-    resize:vertical; transition:var(--transition);
+    width:100%;padding:1rem;
+    border-radius:12px;border:1px solid var(--glass-border);
+    background:rgba(255,255,255,.05);
+    color:var(--light);font-family:inherit;
+    resize:vertical;transition:var(--transition);
     backdrop-filter:blur(5px);
 }
-textarea:focus, input:focus{
-    outline:none; border-color:var(--primary);
+textarea:focus,input:focus{
+    outline:none;border-color:var(--primary);
     box-shadow:0 0 0 3px rgba(108,92,231,.3);
 }
 
-/* ---- Password layers ---- */
+/* password layers */
 .password-layers{
     display:grid;
     grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
-    gap:1rem; margin-bottom:1.5rem;
+    gap:1rem;margin-bottom:1.5rem;
 }
-.password-layer{
-    position:relative;
-}
-.password-layer input{ padding-right:3rem; }
+.password-layer{position:relative;}
+.password-layer input{padding-right:3rem;}
 .password-toggle{
-    position:absolute; right:1rem; top:50%;
+    position:absolute;right:1rem;top:50%;
     transform:translateY(-50%);
-    background:none; border:none; color:var(--secondary);
-    cursor:pointer; font-size:.9rem;
+    background:none;border:none;
+    color:var(--secondary);cursor:pointer;
+    font-size:.9rem;
 }
 
-/* ---- Action button ---- */
+/* large action button */
 .action-btn{
-    width:100%; padding:1rem;
-    border:none; border-radius:12px;
+    width:100%;min-height:48px;padding:1rem;
+    border:none;border-radius:12px;
     background:linear-gradient(90deg,var(--primary),var(--accent));
-    color:#fff; font-size:1rem; font-weight:600;
-    cursor:pointer; transition:var(--transition);
-    display:flex; align-items:center; justify-content:center;
-    gap:.5rem; margin-bottom:1.5rem;
+    color:#fff;font-size:1.1rem;font-weight:600;
+    cursor:pointer;transition:var(--transition);
+    display:flex;align-items:center;justify-content:center;
+    gap:.5rem;margin-bottom:1.5rem;
     box-shadow:0 4px 15px rgba(0,0,0,.2);
 }
 .action-btn:hover{
     transform:translateY(-2px);
     box-shadow:0 6px 20px rgba(0,0,0,.3);
 }
-.action-btn:active{ transform:translateY(0); }
+.action-btn:active{transform:translateY(0);}
 
-/* ---- Output + copy button ---- */
-.output-container{ position:relative; }
+/* output area + copy button */
+.output-container{position:relative;}
 .copy-btn{
-    position:absolute; right:1rem; top:50%;
+    position:absolute;right:1rem;top:50%;
     transform:translateY(-50%);
-    background:var(--primary); color:#fff;
-    border:none; border-radius:8px;
-    width:36px; height:36px; cursor:pointer;
-    display:flex; align-items:center; justify-content:center;
+    background:var(--primary);color:#fff;
+    border:none;border-radius:8px;
+    width:36px;height:36px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
     transition:var(--transition);
 }
 .copy-btn:hover{
@@ -179,9 +174,9 @@ textarea:focus, input:focus{
     transform:translateY(-50%) scale(1.1);
 }
 
-/* ---- Responsive ---- */
+/* responsive */
 @media(max-width:768px){
-    .container{ padding:1.5rem; }
-    .password-layers{ grid-template-columns:1fr; }
-    h1{ font-size:2rem; }
+    .container{padding:1.5rem;}
+    .password-layers{grid-template-columns:1fr;}
+    h1{font-size:2rem;}
 }
