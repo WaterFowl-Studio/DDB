@@ -6,11 +6,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#191326">
   <title>DDB — Duck Database</title>
-  <link rel="stylesheet" href="style.css?v=responsive-key-fields">
-  <link rel="stylesheet" href="prism.css?v=responsive-key-fields">
-  <link rel="stylesheet" href="password-fields.css?v=responsive-key-fields">
-  <script src="script.js?v=responsive-key-fields" defer></script>
-  <script src="prism.js?v=responsive-key-fields" defer></script>
+  <link rel="stylesheet" href="style.css?v=full-password-fields">
+  <link rel="stylesheet" href="prism.css?v=full-password-fields">
+  <link rel="stylesheet" href="password-fields.css?v=full-password-fields">
+  <script src="script.js?v=full-password-fields" defer></script>
+  <script src="prism.js?v=full-password-fields" defer></script>
 </head>
 <body>
   <canvas id="wireframe-canvas" aria-hidden="true"></canvas>
@@ -19,7 +19,6 @@
       <h1>DDB</h1>
       <p class="subtitle">Duck Database · AES-256-GCM</p>
     </header>
-
     <div class="tabs" role="tablist" aria-label="Encryption mode">
       <button class="tab is-active" id="encrypt-tab" type="button" role="tab" aria-selected="true" aria-controls="encrypt-panel" tabindex="0">Encrypt</button>
       <button class="tab" id="decrypt-tab" type="button" role="tab" aria-selected="false" aria-controls="decrypt-panel" tabindex="-1">Decrypt</button>
