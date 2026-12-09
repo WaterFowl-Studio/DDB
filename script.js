@@ -16,22 +16,24 @@
   let toastTimer;
 
   function setActiveTab(name, moveFocus) {
-    const isEncrypt = name === 'encrypt';
-    const tab = document.getElementById(isEncrypt ? 'encrypt-tab' : 'decrypt-tab');
+    const encryptActive = name === 'encrypt';
+    const activeTab = document.getElementById(
+      encryptActive ? 'encrypt-tab' : 'decrypt-tab'
+    );
 
-    tabs.forEach(function (item) {
-      const active = item === tab;
-      item.classList.toggle('is-active', active);
-      item.setAttribute('aria-selected', String(active));
-      item.tabIndex = active ? 0 : -1;
+    tabs.forEach(function (tab) {
+      const active = tab === activeTab;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
     });
 
-    panels.encrypt.hidden = !isEncrypt;
-    panels.decrypt.hidden = isEncrypt;
+    panels.encrypt.hidden = !encryptActive;
+    panels.decrypt.hidden = encryptActive;
     tablist.dataset.active = name;
 
     if (moveFocus) {
-      tab.focus();
+      activeTab.focus();
     }
   }
 
@@ -47,10 +49,11 @@
     }
 
     event.preventDefault();
-    const currentIndex = tabs.indexOf(document.activeElement);
+    const activeIndex = tabs.indexOf(document.activeElement);
     const direction = event.key === 'ArrowRight' ? 1 : -1;
-    const nextIndex = (currentIndex + direction + tabs.length) % tabs.length;
+    const nextIndex = (activeIndex + direction + tabs.length) % tabs.length;
     const nextTab = tabs[nextIndex];
+
     setActiveTab(nextTab.id === 'encrypt-tab' ? 'encrypt' : 'decrypt', true);
   });
 
@@ -58,18 +61,21 @@
     button.addEventListener('click', function () {
       const input = document.getElementById(button.dataset.target);
       const showing = input.type === 'password';
+
       input.type = showing ? 'text' : 'password';
       button.textContent = showing ? 'Hide' : 'Show';
       button.setAttribute('aria-pressed', String(showing));
-      const layerLabel = input.closest('.password-field').querySelector('.field-label').textContent;
+
+      const fieldLabel = input.closest('.password-field').querySelector('.field-label');
+      const layerName = fieldLabel.textContent.split(' ')[0];
       button.setAttribute(
         'aria-label',
-        (showing ? 'Hide ' : 'Show ') + layerLabel.split(' ·')[0] + ' password'
+        (showing ? 'Hide ' : 'Show ') + layerName + ' password'
       );
     });
   });
 
-  // Validate each layer before concatenating the passphrase.
+  // Validate each password layer before combining the 18-character passphrase.
   function getPassphrase(prefix) {
     const layer1 = document.getElementById(prefix + '-layer-1').value;
     const layer2 = document.getElementById(prefix + '-layer-2').value;
@@ -78,12 +84,17 @@
     if (!/^[0-9]{6}$/.test(layer1)) {
       throw new Error('Layer 1 must contain exactly 6 digits.');
     }
+
     if (!/^[A-Za-z0-9]{8}$/.test(layer2)) {
       throw new Error('Layer 2 must contain exactly 8 letters or numbers.');
     }
-    if (layer3.length !== 4 || Array.from(layer3).some(function (character) {
-      return !SYMBOLS.includes(character);
-    })) {
+
+    if (
+      Array.from(layer3).length !== 4 ||
+      Array.from(layer3).some(function (character) {
+        return !SYMBOLS.includes(character);
+      })
+    ) {
       throw new Error('Layer 3 must contain exactly 4 allowed symbols.');
     }
 
@@ -92,35 +103,41 @@
 
   function bytesToBase64(bytes) {
     let binary = '';
-    for (let i = 0; i < bytes.length; i += 1) {
-      binary += String.fromCharCode(bytes[i]);
+
+    for (let index = 0; index < bytes.length; index += 1) {
+      binary += String.fromCharCode(bytes[index]);
     }
+
     return btoa(binary);
   }
 
   function base64ToBytes(value) {
-    if (!value || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
+    const validBase64 =
+      /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+
+    if (!value || !validBase64.test(value)) {
       throw new Error('Invalid data.');
     }
 
     const binary = atob(value);
     const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-      bytes[i] = binary.charCodeAt(i);
+
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
     }
 
-    // Reject alternate or non-canonical Base64 encodings.
     if (bytesToBase64(bytes) !== value) {
       throw new Error('Invalid data.');
     }
+
     return bytes;
   }
 
   async function deriveKey(passphrase, salt, usage) {
-    const encoder = new TextEncoder();
-    const material = await crypto.subtle.importKey(
+    const passphraseBytes = new TextEncoder().encode(passphrase);
+    const keyMaterial = await crypto.subtle.importKey(
       'raw',
-      encoder.encode(passphrase),
+      passphraseBytes,
       'PBKDF2',
       false,
       ['deriveKey']
@@ -133,21 +150,21 @@
         iterations: ITERATIONS,
         hash: 'SHA-256'
       },
-      material,
+      keyMaterial,
       { name: 'AES-GCM', length: 256 },
       false,
       [usage]
     );
   }
 
-  // AES-GCM appends its authentication tag to the returned ciphertext.
+  // Web Crypto AES-GCM appends its authentication tag to the ciphertext bytes.
   async function encryptMessage(message, passphrase) {
-    const encoder = new TextEncoder();
-    const plaintext = encoder.encode(message);
+    const plaintext = new TextEncoder().encode(message);
     const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
     const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
     const key = await deriveKey(passphrase, salt, 'encrypt');
-    const ciphertext = await crypto.subtle.encrypt(
+
+    const encrypted = await crypto.subtle.encrypt(
       { name: 'AES-GCM', iv: iv },
       key,
       plaintext
@@ -156,14 +173,15 @@
     return [
       bytesToBase64(salt),
       bytesToBase64(iv),
-      bytesToBase64(new Uint8Array(ciphertext))
+      bytesToBase64(new Uint8Array(encrypted))
     ].join(':');
   }
 
-  // Parsing, length checks, authentication, and fatal decoding are handled before output.
+  // Malformed input, tampering, and incorrect passwords share one decryption error.
   async function decryptMessage(encoded, passphrase) {
     try {
       const parts = encoded.trim().split(':');
+
       if (parts.length !== 3) {
         throw new Error('Invalid data.');
       }
@@ -172,7 +190,11 @@
       const iv = base64ToBytes(parts[1]);
       const ciphertext = base64ToBytes(parts[2]);
 
-      if (salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length < 16) {
+      if (
+        salt.length !== SALT_BYTES ||
+        iv.length !== IV_BYTES ||
+        ciphertext.length < 16
+      ) {
         throw new Error('Invalid data.');
       }
 
@@ -185,7 +207,6 @@
 
       return new TextDecoder('utf-8', { fatal: true }).decode(plaintext);
     } catch (_) {
-      // Keep malformed input, tampering, and password failures indistinguishable.
       throw new Error('Decryption failed. Check the data and password.');
     }
   }
@@ -193,6 +214,7 @@
   function setStatus(element, message, kind) {
     element.textContent = message;
     element.classList.remove('success', 'error');
+
     if (kind) {
       element.classList.add(kind);
     }
@@ -202,6 +224,7 @@
     button.classList.remove('shake');
     void button.offsetWidth;
     button.classList.add('shake');
+
     button.addEventListener('animationend', function () {
       button.classList.remove('shake');
     }, { once: true });
@@ -210,8 +233,10 @@
   document.getElementById('encrypt-form').addEventListener('submit', async function (event) {
     event.preventDefault();
 
-    const button = event.currentTarget.querySelector('.action-button');
+    const form = event.currentTarget;
+    const button = form.querySelector('.action-button');
     const status = document.getElementById('encrypt-status');
+
     button.disabled = true;
     setStatus(status, '', '');
 
@@ -221,13 +246,15 @@
       }
 
       const message = document.getElementById('encrypt-message').value;
+
       if (!message.length) {
         throw new Error('Enter a message to encrypt.');
       }
 
       const passphrase = getPassphrase('encrypt');
-      const result = await encryptMessage(message, passphrase);
-      document.getElementById('encrypt-output').value = result;
+      const encrypted = await encryptMessage(message, passphrase);
+
+      document.getElementById('encrypt-output').value = encrypted;
       setStatus(status, 'Message encrypted successfully.', 'success');
     } catch (error) {
       setStatus(status, error.message || 'Encryption failed.', 'error');
@@ -240,8 +267,10 @@
   document.getElementById('decrypt-form').addEventListener('submit', async function (event) {
     event.preventDefault();
 
-    const button = event.currentTarget.querySelector('.action-button');
+    const form = event.currentTarget;
+    const button = form.querySelector('.action-button');
     const status = document.getElementById('decrypt-status');
+
     button.disabled = true;
     setStatus(status, '', '');
 
@@ -251,19 +280,22 @@
       }
 
       const encoded = document.getElementById('decrypt-data').value;
+
       if (!encoded.trim()) {
         throw new Error('Paste encrypted data to decrypt.');
       }
 
       const passphrase = getPassphrase('decrypt');
-      const result = await decryptMessage(encoded, passphrase);
-      document.getElementById('decrypt-output').value = result;
+      const decrypted = await decryptMessage(encoded, passphrase);
+
+      document.getElementById('decrypt-output').value = decrypted;
       setStatus(status, 'Message decrypted successfully.', 'success');
     } catch (error) {
-      const isLayerMessage = /^Layer /.test(error.message);
+      const isLayerValidationError = /^Layer /.test(error.message);
+
       setStatus(
         status,
-        isLayerMessage ? error.message : (error.message || 'Decryption failed.'),
+        isLayerValidationError ? error.message : (error.message || 'Decryption failed.'),
         'error'
       );
       shake(button);
@@ -281,8 +313,10 @@
     textarea.focus();
     textarea.select();
     textarea.setSelectionRange(0, textarea.value.length);
+
     const copied = document.execCommand('copy');
     textarea.setSelectionRange(0, 0);
+
     if (!copied) {
       throw new Error('Clipboard copy failed.');
     }
@@ -292,6 +326,7 @@
     window.clearTimeout(toastTimer);
     toast.textContent = message;
     toast.classList.add('show');
+
     toastTimer = window.setTimeout(function () {
       toast.classList.remove('show');
     }, 2200);
@@ -300,6 +335,7 @@
   document.querySelectorAll('.copy-button').forEach(function (button) {
     button.addEventListener('click', async function () {
       const textarea = document.getElementById(button.dataset.copy);
+
       if (!textarea.value) {
         showToast('Nothing to copy yet.');
         return;
@@ -307,14 +343,15 @@
 
       try {
         await copyText(textarea);
-        const originalText = button.dataset.originalText || button.textContent;
+
+        const originalText = button.dataset.originalText || button.textContent.trim();
         button.dataset.originalText = originalText;
         button.textContent = 'Copied!';
         button.classList.add('is-copied');
         showToast('Copied to clipboard!');
 
         window.setTimeout(function () {
-          button.textContent = originalText;
+          button.innerHTML = '<span aria-hidden="true">▢</span> ' + originalText;
           button.classList.remove('is-copied');
         }, 1600);
       } catch (_) {
