@@ -3,171 +3,122 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#110b1c">
-  <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#191326">
   <title>DDB — Duck Database</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="./script.js" defer></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="app-shell">
+  <main class="app-card">
     <header class="app-header">
-      <p class="eyebrow"><span class="eyebrow-dot"></span> PRIVATE MESSAGE TOOL</p>
       <h1>DDB</h1>
-      <p class="subtitle">Duck Database <span>·</span> AES-256-GCM</p>
+      <p class="subtitle">Duck Database · AES-256-GCM</p>
     </header>
 
-    <section class="glass-card" aria-label="Message encryption tool">
-      <div class="tabs" role="tablist" aria-label="Encryption mode">
-        <button class="tab is-active" id="encrypt-tab" type="button" role="tab"
-          aria-selected="true" aria-controls="encrypt-panel" tabindex="0">Encrypt</button>
-        <button class="tab" id="decrypt-tab" type="button" role="tab"
-          aria-selected="false" aria-controls="decrypt-panel" tabindex="-1">Decrypt</button>
-        <span class="tab-indicator" aria-hidden="true"></span>
-      </div>
+    <div class="tabs" role="tablist" aria-label="Encryption mode">
+      <button class="tab is-active" id="encrypt-tab" type="button" role="tab"
+        aria-selected="true" aria-controls="encrypt-panel" tabindex="0"
+        data-panel="encrypt-panel">Encrypt</button>
+      <button class="tab" id="decrypt-tab" type="button" role="tab"
+        aria-selected="false" aria-controls="decrypt-panel" tabindex="-1"
+        data-panel="decrypt-panel">Decrypt</button>
+      <span class="tab-indicator" aria-hidden="true"></span>
+    </div>
 
-      <section class="panel" id="encrypt-panel" role="tabpanel" aria-labelledby="encrypt-tab">
-        <header class="panel-heading">
-          <h2>Encrypt a message</h2>
-          <p>Your message is processed in your browser.</p>
-        </header>
-
-        <form id="encrypt-form" novalidate>
-          <label class="field-label" for="encrypt-message">Message</label>
-          <textarea id="encrypt-message" class="message-area" rows="5"
-            placeholder="Type or paste your message…" spellcheck="true"></textarea>
-
-          <fieldset class="password-group">
-            <legend>Three-layer password</legend>
-            <p class="field-hint">Enter all three layers to create your encryption key.</p>
-            <div class="password-fields">
-              <div class="password-field">
-                <label class="field-label" for="encrypt-layer-1">Layer 1 <span>6 digits</span></label>
-                <div class="password-input-wrap">
-                  <input id="encrypt-layer-1" type="password" inputmode="numeric"
-                    autocomplete="off" maxlength="6" aria-describedby="encrypt-layer-1-help">
-                  <button class="visibility-toggle" type="button" aria-label="Show Layer 1 password"
-                    aria-pressed="false" data-target="encrypt-layer-1">Show</button>
-                </div>
-                <small id="encrypt-layer-1-help">Numbers only</small>
-              </div>
-              <div class="password-field">
-                <label class="field-label" for="encrypt-layer-2">Layer 2 <span>8 characters</span></label>
-                <div class="password-input-wrap">
-                  <input id="encrypt-layer-2" type="password" autocomplete="off"
-                    maxlength="8" aria-describedby="encrypt-layer-2-help">
-                  <button class="visibility-toggle" type="button" aria-label="Show Layer 2 password"
-                    aria-pressed="false" data-target="encrypt-layer-2">Show</button>
-                </div>
-                <small id="encrypt-layer-2-help">Letters and numbers</small>
-              </div>
-              <div class="password-field">
-                <label class="field-label" for="encrypt-layer-3">Layer 3 <span>4 symbols</span></label>
-                <div class="password-input-wrap">
-                  <input id="encrypt-layer-3" type="password" autocomplete="off"
-                    maxlength="4" aria-describedby="encrypt-layer-3-help">
-                  <button class="visibility-toggle" type="button" aria-label="Show Layer 3 password"
-                    aria-pressed="false" data-target="encrypt-layer-3">Show</button>
-                </div>
-                <small id="encrypt-layer-3-help">Approved symbols only</small>
-              </div>
-            </div>
-          </fieldset>
-
-          <button class="action-button" type="submit">
-            <span>Encrypt message</span><span aria-hidden="true">→</span>
-          </button>
-        </form>
-
-        <div class="result-block">
-          <div class="result-heading">
-            <label class="field-label" for="encrypt-output">Encrypted output</label>
-            <span class="result-tag">BASE64</span>
-          </div>
-          <textarea id="encrypt-output" class="message-area output-area" rows="4"
-            readonly aria-label="Encrypted output" placeholder="Encrypted text will appear here…"></textarea>
-          <button class="copy-button" type="button" data-copy="encrypt-output">Copy output</button>
+    <section class="panel" id="encrypt-panel" role="tabpanel" aria-labelledby="encrypt-tab" tabindex="0">
+      <form id="encrypt-form" novalidate>
+        <div class="field">
+          <label for="encrypt-message">Message to encrypt</label>
+          <textarea id="encrypt-message" rows="5" placeholder="Write your message here…" spellcheck="true"></textarea>
         </div>
-        <p id="encrypt-status" class="status" role="status" aria-live="polite"></p>
-      </section>
 
-      <section class="panel" id="decrypt-panel" role="tabpanel"
-        aria-labelledby="decrypt-tab" hidden>
-        <header class="panel-heading">
-          <h2>Decrypt a message</h2>
-          <p>Paste encrypted data and enter the matching password.</p>
-        </header>
+        <fieldset class="password-fields">
+          <legend>Three-layer password</legend>
 
-        <form id="decrypt-form" novalidate>
-          <label class="field-label" for="decrypt-data">Encrypted data</label>
-          <textarea id="decrypt-data" class="message-area" rows="5"
-            placeholder="Paste salt:iv:ciphertext here…" spellcheck="false"></textarea>
-
-          <fieldset class="password-group">
-            <legend>Three-layer password</legend>
-            <p class="field-hint">Use the same three layers used to encrypt the message.</p>
-            <div class="password-fields">
-              <div class="password-field">
-                <label class="field-label" for="decrypt-layer-1">Layer 1 <span>6 digits</span></label>
-                <div class="password-input-wrap">
-                  <input id="decrypt-layer-1" type="password" inputmode="numeric"
-                    autocomplete="off" maxlength="6" aria-describedby="decrypt-layer-1-help">
-                  <button class="visibility-toggle" type="button" aria-label="Show Layer 1 password"
-                    aria-pressed="false" data-target="decrypt-layer-1">Show</button>
-                </div>
-                <small id="decrypt-layer-1-help">Numbers only</small>
-              </div>
-              <div class="password-field">
-                <label class="field-label" for="decrypt-layer-2">Layer 2 <span>8 characters</span></label>
-                <div class="password-input-wrap">
-                  <input id="decrypt-layer-2" type="password" autocomplete="off"
-                    maxlength="8" aria-describedby="decrypt-layer-2-help">
-                  <button class="visibility-toggle" type="button" aria-label="Show Layer 2 password"
-                    aria-pressed="false" data-target="decrypt-layer-2">Show</button>
-                </div>
-                <small id="decrypt-layer-2-help">Letters and numbers</small>
-              </div>
-              <div class="password-field">
-                <label class="field-label" for="decrypt-layer-3">Layer 3 <span>4 symbols</span></label>
-                <div class="password-input-wrap">
-                  <input id="decrypt-layer-3" type="password" autocomplete="off"
-                    maxlength="4" aria-describedby="decrypt-layer-3-help">
-                  <button class="visibility-toggle" type="button" aria-label="Show Layer 3 password"
-                    aria-pressed="false" data-target="decrypt-layer-3">Show</button>
-                </div>
-                <small id="decrypt-layer-3-help">Approved symbols only</small>
-              </div>
+          <div class="field">
+            <label for="encrypt-layer-1">Layer 1 <span class="field-hint">6 digits</span></label>
+            <div class="password-control">
+              <input id="encrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required>
+              <button class="toggle-password" type="button" aria-pressed="false" aria-label="Show layer 1 password">Show</button>
             </div>
-          </fieldset>
-
-          <button class="action-button" type="submit">
-            <span>Decrypt message</span><span aria-hidden="true">→</span>
-          </button>
-        </form>
-
-        <div class="result-block">
-          <div class="result-heading">
-            <label class="field-label" for="decrypt-output">Decrypted message</label>
-            <span class="result-tag">PLAINTEXT</span>
           </div>
-          <textarea id="decrypt-output" class="message-area output-area" rows="4"
-            readonly aria-label="Decrypted message" placeholder="Decrypted text will appear here…"></textarea>
-          <button class="copy-button" type="button" data-copy="decrypt-output">Copy message</button>
-        </div>
-        <p id="decrypt-status" class="status" role="status" aria-live="polite"></p>
-      </section>
 
-      <footer class="card-footer">
-        <span class="footer-mark" aria-hidden="true">◆</span>
-        <span>Encrypted locally</span><span class="footer-separator">·</span>
-        <span>No data uploaded</span>
-      </footer>
+          <div class="field">
+            <label for="encrypt-layer-2">Layer 2 <span class="field-hint">8 letters or digits</span></label>
+            <div class="password-control">
+              <input id="encrypt-layer-2" type="password" autocomplete="off" maxlength="8" required>
+              <button class="toggle-password" type="button" aria-pressed="false" aria-label="Show layer 2 password">Show</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="encrypt-layer-3">Layer 3 <span class="field-hint">4 symbols</span></label>
+            <div class="password-control">
+              <input id="encrypt-layer-3" type="password" autocomplete="off" maxlength="4" required>
+              <button class="toggle-password" type="button" aria-pressed="false" aria-label="Show layer 3 password">Show</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <button class="action-button" type="submit">Encrypt message</button>
+        <p class="status" id="encrypt-status" aria-live="polite" aria-atomic="true"></p>
+
+        <div class="field output-field">
+          <label for="encrypt-output">Encrypted output</label>
+          <textarea id="encrypt-output" rows="5" readonly spellcheck="false" placeholder="Your encrypted data will appear here…"></textarea>
+        </div>
+        <button class="secondary-button copy-button" type="button" data-copy-target="encrypt-output">Copy output</button>
+      </form>
     </section>
 
-    <p class="page-note">Keep your three-layer password safe. It cannot be recovered.</p>
+    <section class="panel" id="decrypt-panel" role="tabpanel" aria-labelledby="decrypt-tab" tabindex="0" hidden>
+      <form id="decrypt-form" novalidate>
+        <div class="field">
+          <label for="decrypt-data">Encrypted data</label>
+          <textarea id="decrypt-data" rows="5" placeholder="Paste salt:iv:ciphertext here…" spellcheck="false"></textarea>
+        </div>
+
+        <fieldset class="password-fields">
+          <legend>Three-layer password</legend>
+
+          <div class="field">
+            <label for="decrypt-layer-1">Layer 1 <span class="field-hint">6 digits</span></label>
+            <div class="password-control">
+              <input id="decrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="6" required>
+              <button class="toggle-password" type="button" aria-pressed="false" aria-label="Show layer 1 password">Show</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="decrypt-layer-2">Layer 2 <span class="field-hint">8 letters or digits</span></label>
+            <div class="password-control">
+              <input id="decrypt-layer-2" type="password" autocomplete="off" maxlength="8" required>
+              <button class="toggle-password" type="button" aria-pressed="false" aria-label="Show layer 2 password">Show</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="decrypt-layer-3">Layer 3 <span class="field-hint">4 symbols</span></label>
+            <div class="password-control">
+              <input id="decrypt-layer-3" type="password" autocomplete="off" maxlength="4" required>
+              <button class="toggle-password" type="button" aria-pressed="false" aria-label="Show layer 3 password">Show</button>
+            </div>
+          </div>
+        </fieldset>
+
+        <button class="action-button" type="submit">Decrypt message</button>
+        <p class="status" id="decrypt-status" aria-live="polite" aria-atomic="true"></p>
+
+        <div class="field output-field">
+          <label for="decrypt-output">Decrypted message</label>
+          <textarea id="decrypt-output" rows="5" readonly spellcheck="false" placeholder="Your decrypted message will appear here…"></textarea>
+        </div>
+        <button class="secondary-button copy-button" type="button" data-copy-target="decrypt-output">Copy message</button>
+      </form>
+    </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>
