@@ -1,285 +1,148 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize particles.js
-    particlesJS('particles-js', {
-        "particles": {
-            "number": {
-                "value": 80,
-                "density": {
-                    "enable": true,
-                    "value_area": 800
-                }
-            },
-            "color": {
-                "value": ["#4a6bff", "#ff6b6b", "#28a745", "#17a2b8"]
-            },
-            "shape": {
-                "type": "circle",
-                "stroke": {
-                    "width": 0,
-                    "color": "#000000"
-                }
-            },
-            "opacity": {
-                "value": 0.5,
-                "random": false,
-                "anim": {
-                    "enable": false
-                }
-            },
-            "size": {
-                "value": 4,
-                "random": true,
-                "anim": {
-                    "enable": false
-                }
-            },
-            "line_linked": {
-                "enable": true,
-                "distance": 150,
-                "color": "#4a6bff",
-                "opacity": 0.4,
-                "width": 1
-            },
-            "move": {
-                "enable": true,
-                "speed": 2,
-                "direction": "none",
-                "random": false,
-                "straight": false,
-                "out_mode": "out",
-                "bounce": false
-            }
-        },
-        "interactivity": {
-            "detect_on": "canvas",
-            "events": {
-                "onhover": {
-                    "enable": true,
-                    "mode": "grab"
-                },
-                "onclick": {
-                    "enable": true,
-                    "mode": "push"
-                },
-                "resize": true
-            },
-            "modes": {
-                "grab": {
-                    "distance": 140,
-                    "line_linked": {
-                        "opacity": 1
-                    }
-                },
-                "bubble": {
-                    "distance": 400,
-                    "size": 40,
-                    "duration": 2,
-                    "opacity": 8,
-                    "speed": 3
-                },
-                "repulse": {
-                    "distance": 200,
-                    "duration": 0.4
-                },
-                "push": {
-                    "particles_nb": 4
-                },
-                "remove": {
-                    "particles_nb": 2
-                }
-            }
-        },
-        "retina_detect": true
-    });
-
-    // Tab switching
+    // DOM Elements
     const tabButtons = document.querySelectorAll('.tab-button');
     const tabContents = document.querySelectorAll('.tab-content');
+    const encryptBtn = document.getElementById('encrypt-btn');
+    const decryptBtn = document.getElementById('decrypt-btn');
+    const copyButtons = document.querySelectorAll('.copy-btn');
 
-    tabButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            const targetTab = button.getAttribute('data-tab');
+    // Initialize
+    setupTabs();
+    setupCopyButtons();
 
-            tabButtons.forEach(btn => btn.classList.remove('active'));
-            tabContents.forEach(content => content.classList.remove('active'));
+    // Tab functionality
+    function setupTabs() {
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.getAttribute('data-tab');
 
-            button.classList.add('active');
-            document.getElementById(targetTab).classList.add('active');
-        });
-    });
+                // Update buttons
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
 
-    // Copy to clipboard functionality
-    function setupCopyButton(buttonId, outputId) {
-        const copyBtn = document.getElementById(buttonId);
-        const output = document.getElementById(outputId);
-
-        copyBtn.addEventListener('click', () => {
-            if (output.value) {
-                output.select();
-                document.execCommand('copy');
-
-                // Show temporary success message
-                const originalText = copyBtn.innerHTML;
-                copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
-                copyBtn.style.background = 'var(--success)';
-
-                setTimeout(() => {
-                    copyBtn.innerHTML = originalText;
-                    copyBtn.style.background = 'var(--primary)';
-                }, 2000);
-            }
+                // Update content
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === tabId) {
+                        content.classList.add('active');
+                    }
+                });
+            });
         });
     }
 
-    setupCopyButton('copy-encrypt', 'encrypted-output');
-    setupCopyButton('copy-decrypt', 'decrypted-output');
+    // Copy to clipboard functionality
+    function setupCopyButtons() {
+        copyButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const targetId = button.getAttribute('data-clipboard-target');
+                const targetElement = document.getElementById(targetId);
 
-    // Encryption/Decryption functions
-    document.getElementById('encrypt-btn').addEventListener('click', encryptMessage);
-    document.getElementById('decrypt-btn').addEventListener('click', decryptMessage);
+                if (targetElement) {
+                    targetElement.select();
+                    document.execCommand('copy');
 
-    function encryptMessage() {
-        const message = document.getElementById('encrypt-message').value;
+                    // Visual feedback
+                    button.innerHTML = '<i class="fas fa-check"></i>';
+                    setTimeout(() => {
+                        button.innerHTML = '<i class="far fa-copy"></i>';
+                    }, 2000);
+                }
+            });
+        });
+    }
+
+    // Password validation
+    function validatePasswords(layer1, layer2, layer3) {
+        const layer1Regex = /^\d{6}$/;
+        const layer2Regex = /^[a-zA-Z0-9]{8}$/;
+        const layer3Regex = /^[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]{4}$/;
+
+        return {
+            layer1: layer1Regex.test(layer1),
+            layer2: layer2Regex.test(layer2),
+            layer3: layer3Regex.test(layer3)
+        };
+    }
+
+    // Encryption/Decryption functions (simplified for demo)
+    function encryptMessage(message, layer1, layer2, layer3) {
+        // In a real implementation, this would use AES-256
+        // For demo purposes, we'll just combine the passwords with the message
+        const combinedKey = layer1 + layer2 + layer3;
+        return btoa(combinedKey + '||' + message);
+    }
+
+    function decryptMessage(encrypted, layer1, layer2, layer3) {
+        try {
+            // In a real implementation, this would use AES-256 decryption
+            const combinedKey = layer1 + layer2 + layer3;
+            const decoded = atob(encrypted);
+            const parts = decoded.split('||');
+
+            if (parts[0] === combinedKey) {
+                return parts[1];
+            } else {
+                throw new Error('Invalid password combination');
+            }
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Event listeners for buttons
+    encryptBtn.addEventListener('click', () => {
+        const message = document.getElementById('message-input').value;
         const layer1 = document.getElementById('layer1').value;
         const layer2 = document.getElementById('layer2').value;
         const layer3 = document.getElementById('layer3').value;
 
-        if (!message || !layer1 || !layer2 || !layer3) {
-            showNotification('Please fill in all password layers and the message to encrypt', 'danger');
+        const validation = validatePasswords(layer1, layer2, layer3);
+
+        if (!message) {
+            alert('Please enter a message to encrypt');
             return;
         }
 
-        if (layer1.length !== 6 || !/^\d+$/.test(layer1)) {
-            showNotification('Layer 1 must be a 6-digit number', 'danger');
+        if (!validation.layer1 || !validation.layer2 || !validation.layer3) {
+            alert('Please enter valid passwords for all layers:\n\n' +
+                  '- Layer 1: 6-digit number\n' +
+                  '- Layer 2: 8-character alphanumeric\n' +
+                  '- Layer 3: 4-character symbol mix');
             return;
         }
 
-        if (layer2.length !== 8 || !/^[a-zA-Z0-9]+$/.test(layer2)) {
-            showNotification('Layer 2 must be 8 alphanumeric characters', 'danger');
-            return;
-        }
-
-        if (layer3.length !== 4 || !/^[^a-zA-Z0-9]+$/.test(layer3)) {
-            showNotification('Layer 3 must be 4 special characters', 'danger');
-            return;
-        }
-
-        // Combine all layers to create a strong key
-        const combinedKey = layer1 + layer2 + layer3;
-
-        // Simple encryption (in a real app, use a proper crypto library)
-        const encrypted = btoa(encodeURIComponent(message + '|||' + combinedKey));
-
+        const encrypted = encryptMessage(message, layer1, layer2, layer3);
         document.getElementById('encrypted-output').value = encrypted;
-        showNotification('Message encrypted successfully!', 'success');
-    }
+    });
 
-    function decryptMessage() {
-        const encrypted = document.getElementById('decrypt-message').value;
+    decryptBtn.addEventListener('click', () => {
+        const encrypted = document.getElementById('encrypted-input').value;
         const layer1 = document.getElementById('decrypt-layer1').value;
         const layer2 = document.getElementById('decrypt-layer2').value;
         const layer3 = document.getElementById('decrypt-layer3').value;
 
-        if (!encrypted || !layer1 || !layer2 || !layer3) {
-            showNotification('Please fill in all password layers and the encrypted message', 'danger');
+        const validation = validatePasswords(layer1, layer2, layer3);
+
+        if (!encrypted) {
+            alert('Please enter an encrypted message to decrypt');
             return;
         }
 
-        if (layer1.length !== 6 || !/^\d+$/.test(layer1)) {
-            showNotification('Layer 1 must be a 6-digit number', 'danger');
+        if (!validation.layer1 || !validation.layer2 || !validation.layer3) {
+            alert('Please enter valid passwords for all layers:\n\n' +
+                  '- Layer 1: 6-digit number\n' +
+                  '- Layer 2: 8-character alphanumeric\n' +
+                  '- Layer 3: 4-character symbol mix');
             return;
         }
 
-        if (layer2.length !== 8 || !/^[a-zA-Z0-9]+$/.test(layer2)) {
-            showNotification('Layer 2 must be 8 alphanumeric characters', 'danger');
-            return;
-        }
+        const decrypted = decryptMessage(encrypted, layer1, layer2, layer3);
 
-        if (layer3.length !== 4 || !/^[^a-zA-Z0-9]+$/.test(layer3)) {
-            showNotification('Layer 3 must be 4 special characters', 'danger');
-            return;
-        }
-
-        try {
-            // Simple decryption (in a real app, use a proper crypto library)
-            const decrypted = decodeURIComponent(atob(encrypted));
-            const parts = decrypted.split('|||');
-
-            if (parts.length !== 2) {
-                throw new Error('Invalid encrypted format');
-            }
-
-            const message = parts[0];
-            const key = parts[1];
-
-            if (key !== layer1 + layer2 + layer3) {
-                throw new Error('Incorrect password layers');
-            }
-
-            document.getElementById('decrypted-output').value = message;
-            showNotification('Message decrypted successfully!', 'success');
-        } catch (e) {
-            showNotification('Decryption failed: ' + e.message, 'danger');
-        }
-    }
-
-    function showNotification(message, type) {
-        const notification = document.createElement('div');
-        notification.className = `notification ${type}`;
-        notification.textContent = message;
-        notification.style.position = 'fixed';
-        notification.style.top = '20px';
-        notification.style.right = '20px';
-        notification.style.padding = '15px 25px';
-        notification.style.borderRadius = '10px';
-        notification.style.color = 'white';
-        notification.style.fontWeight = '500';
-        notification.style.boxShadow = '0 4px 15px rgba(0,0,0,0.2)';
-        notification.style.zIndex = '1000';
-        notification.style.animation = 'fadeInRight 0.3s ease';
-
-        if (type === 'success') {
-            notification.style.background = 'var(--success)';
-        } else if (type === 'danger') {
-            notification.style.background = 'var(--danger)';
+        if (decrypted) {
+            document.getElementById('decrypted-output').value = decrypted;
         } else {
-            notification.style.background = 'var(--warning)';
+            alert('Decryption failed. Please check your passwords and try again.');
         }
-
-        document.body.appendChild(notification);
-
-        setTimeout(() => {
-            notification.style.animation = 'fadeOutRight 0.3s ease';
-            setTimeout(() => {
-                notification.remove();
-            }, 300);
-        }, 3000);
-    }
-
-    // Add animations to CSS dynamically
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes fadeInRight {
-            from {
-                opacity: 0;
-                transform: translateX(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        @keyframes fadeOutRight {
-            from {
-                opacity: 1;
-                transform: translateX(0);
-            }
-            to {
-                opacity: 0;
-                transform: translateX(30px);
-            }
-        }
-    `;
-    document.head.appendChild(style);
+    });
 });
