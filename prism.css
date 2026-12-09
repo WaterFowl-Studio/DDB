@@ -1,71 +1,32 @@
-/* Self-moving 3D perspective wireframe — lightweight CSS-only grid animation. */
-:root {
-  --prism-x: 50%;
-  --wire-yaw: 0deg;
-  --wire-pitch: 58deg;
-  --wire-drift-x: 0px;
-  --wire-drift-y: 0px;
-}
-
-html { min-height: 100%; background: #05050d; }
-
+/* Guaranteed-visible canvas wireframe layer. */
+:root { --prism-x: 50%; }
+html { min-height: 100%; background: #070611; }
 body {
   position: relative;
   isolation: isolate;
   min-height: 100vh;
   overflow-x: hidden;
-  background:
-    radial-gradient(ellipse at 50% 18%, #16142d 0%, #090816 48%, #04040a 100%) !important;
+  background: radial-gradient(ellipse at 50% 18%, #17152d 0%, #090816 55%, #04040a 100%) !important;
 }
 
-/* Quiet cursor glow. */
-body::before {
+#wireframe-canvas {
   position: fixed;
-  z-index: 0;
+  z-index: 1;
   inset: 0;
-  content: "";
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-  background:
-    radial-gradient(circle 18rem at var(--prism-x) 48%, rgb(77 220 255 / 10%), transparent 70%),
-    radial-gradient(circle 24rem at calc(100% - var(--prism-x)) 72%, rgb(173 72 255 / 8%), transparent 72%);
-  opacity: .9;
+  opacity: .76;
 }
 
-/* One thin, deeply perspective-transformed wire grid. */
-body::after {
-  position: fixed;
-  z-index: 0;
-  left: -35%;
-  bottom: -58vh;
-  width: 170%;
-  height: 112vh;
-  content: "";
-  pointer-events: none;
-  transform-origin: 50% 100%;
-  transform:
-    translate3d(var(--wire-drift-x), var(--wire-drift-y), 0)
-    perspective(480px)
-    rotateX(var(--wire-pitch))
-    rotateZ(var(--wire-yaw));
-  background-image:
-    linear-gradient(to right, rgb(111 232 255 / 88%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(111 232 255 / 68%) 1px, transparent 1px),
-    repeating-linear-gradient(135deg, transparent 0 96px, rgb(255 91 177 / 30%) 97px 98px, transparent 99px 192px);
-  background-size: 52px 52px, 52px 52px, 192px 192px;
-  background-position: 0 0, 0 0, 0 0;
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 68%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 0%, #000 68%, transparent 100%);
-  filter: drop-shadow(0 0 3px rgb(79 218 255 / 55%));
-  opacity: .48;
-  animation: wire-grid-drive 7s linear infinite;
-  will-change: transform, background-position;
-}
+body::before,
+body::after { content: none !important; }
 
 .app-card {
   position: relative;
   z-index: 2;
-  background: rgb(10 9 23 / 84%);
-  box-shadow: 0 32px 90px rgb(0 0 0 / 48%), 0 0 42px rgb(101 94 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 13%);
+  background: rgb(10 9 23 / 86%);
+  box-shadow: 0 32px 90px rgb(0 0 0 / 55%), 0 0 42px rgb(101 94 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 13%);
 }
 
 .app-footer {
@@ -79,28 +40,7 @@ body::after {
 }
 .app-footer strong { color: #ffd60a; }
 
-@keyframes wire-grid-drive {
-  0% {
-    background-position: 0 0, 0 0, 0 0;
-  }
-  100% {
-    background-position: 52px 52px, 52px 52px, 192px 192px;
-  }
-}
-
 @media (max-width: 600px) {
-  body::after {
-    left: -48%;
-    width: 196%;
-    height: 105vh;
-    bottom: -50vh;
-    opacity: .38;
-    background-size: 46px 46px, 46px 46px, 184px 184px;
-  }
-  body::before { opacity: .72; }
+  #wireframe-canvas { opacity: .58; }
   .app-footer { margin-top: 20px; font-size: .76rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body::after { animation: none; will-change: auto; }
 }
