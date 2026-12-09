@@ -1,103 +1,142 @@
-/* -------------------------------------------------------------
-   DDB Vault – Full JavaScript
-   ------------------------------------------------------------- */
+/* ---------- Helper: derive key from three layers ---------- */
+function deriveKey(l1, l2, l3) {
+    // Concatenate layers (you can change the mixing strategy if you wish)
+    const passphrase = `${l1}${l2}${l3}`;
+    // PBKDF2 with 2000 iterations, 256‑bit key
+    return CryptoJS.PBKDF2(passphrase, CryptoJS.lib.WordArray.random(128/8), {
+        keySize: 256/32,
+        iterations: 2000
+    });
+}
+
+/* ---------- Encryption ---------- */
+function encryptMessage(plain, l1, l2, l3) {
+    const key = deriveKey(l1, l2, l3);
+    const iv  = CryptoJS.lib.WordArray.random(128/8);
+    const salt = CryptoJS.lib.WordArray.random(128/8);
+    const encrypted = CryptoJS.AES.encrypt(plain, key, { iv: iv });
+
+    // Output: salt:iv:ciphertext (all Base64)
+    return [
+        CryptoJS.enc.Base64.stringify(salt),
+        CryptoJS.enc.Base64.stringify(iv),
+        encrypted.ciphertext.toString(CryptoJS.enc.Base64)
+    ].join(':');
+}
+
+/* ---------- Decryption ---------- */
+function decryptMessage(cipherStr, l1, l2, l3) {
+    const parts = cipherStr.split(':');
+    if (parts.length !== 3) throw new Error('Invalid format – expected salt:iv:ciphertext');
+
+    const [saltB64, ivB64, ctB64] = parts;
+    const key = deriveKey(l1, l2, l3);
+    const iv  = CryptoJS.enc.Base64.parse(ivB64);
+    const ct  = CryptoJS.enc.Base64.parse(ctB64);
+
+    const decrypted = CryptoJS.AES.decrypt(
+        { ciphertext: ct },
+        key,
+        { iv: iv }
+    );
+    return decrypted.toString(CryptoJS.enc.Utf8);
+}
+
+/* ---------- UI interactions ---------- */
 document.addEventListener('DOMContentLoaded', () => {
-    /* ---------- TAB SWITCHING ---------- */
+    // Tab handling
     const tabs = document.querySelectorAll('.tab');
-    const panels = document.querySelectorAll('.tab-content');
-    tabs.forEach(t => t.addEventListener('click', () => {
-        tabs.forEach(b => b.classList.remove('active'));
-        panels.forEach(p => p.classList.remove('active'));
-        t.classList.add('active');
-        document.getElementById(t.dataset.tab).classList.add('active');
-    }));
+    const indicator = document.querySelector('.indicator');
+    const panels = { encrypt: document.getElementById('encrypt'), decrypt: document.getElementById('decrypt') };
 
-    /* ---------- COPY ---------- */
-    window.copyToClipboard = (id) => {
-        const el = document.getElementById(id);
-        el.select();
-        document.execCommand('copy');
-        const btn = el.nextElementSibling;
-        btn.innerHTML = '<i class="fas fa-check"></i>';
-        setTimeout(() => btn.innerHTML = '<i class="far fa-copy"></i>', 2000);
-    };
+    function updateIndicator(activeTab) {
+        const rect = activeTab.getBoundingClientRect();
+        const parentRect = activeTab.parentElement.getBoundingClientRect();
+        indicator.style.left = `${activeTab.offsetLeft}px`;
+        indicator.style.width = `${rect.width}px`;
+    }
 
-    /* ---------- PASSWORD TOGGLE ---------- */
-    window.togglePassword = (field) => {
-        const input = document.getElementById(field);
-        const icon  = input.nextElementSibling.querySelector('i');
-        if (input.type === 'password') {
-            input.type = 'text';
-            icon.classList.replace('fa-eye-slash','fa-eye');
-        } else {
-            input.type = 'password';
-            icon.classList.replace('fa-eye','fa-eye-slash');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            updateIndicator(tab);
+
+            // Show correct panel
+            Object.values(panels).forEach(p => p.classList.add('hidden'));
+            panels[tab.dataset.target].classList.remove('hidden');
+        });
+    });
+    // Initialise indicator
+    updateIndicator(document.querySelector('.tab.active'));
+
+    // Password visibility toggles
+    document.querySelectorAll('.toggle-pw').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.target);
+            target.type = target.type === 'password' ? 'text' : 'password';
+            btn.textContent = target.type === 'password' ? '👁️' : '🙈';
+        });
+    });
+
+    // Encryption button
+    document.getElementById('encBtn').addEventListener('click', () => {
+        try {
+            const plain = document.getElementById('plainText').value;
+            const l1 = document.getElementById('layer1').value.trim();
+            const l2 = document.getElementById('layer2').value.trim();
+            const l3 = document.getElementById('layer3').value.trim();
+
+            if (!plain) throw new Error('Message cannot be empty');
+            if (!/^\d{6}$/.test(l1)) throw new Error('Layer 1 must be 6 digits');
+            if (!/^[A-Za-z0-9]{8}$/.test(l2)) throw new Error('Layer 2 must be 8 alphanumeric characters');
+            if (!/^[!@#$%^&*]{4}$/.test(l3)) throw new Error('Layer 3 must be 4 symbols');
+
+            const cipher = encryptMessage(plain, l1, l2, l3);
+            document.getElementById('cipherText').value = cipher;
+        } catch (e) {
+            alert(e.message);
         }
-    };
-
-    /* ---------- VALIDATION ---------- */
-    const validate = (l1,l2,l3) => ({
-        ok: /^\d{6}$/.test(l1) &&
-            /^[a-zA-Z0-9]{8}$/.test(l2) &&
-            /^[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]{4}$/.test(l3)
     });
 
-    /* ---------- AES‑256 ENCRYPTION ---------- */
-    const encrypt = (msg,l1,l2,l3) => {
+    // Decryption button
+    document.getElementById('decBtn').addEventListener('click', () => {
         try {
-            const key = l1+l2+l3;
-            const salt = CryptoJS.lib.WordArray.random(128/8);
-            const derived = CryptoJS.PBKDF2(key, salt, {keySize:48/4, iterations:2000});
-            const iv = CryptoJS.lib.WordArray.create(derived.words.slice(0,4));
-            const aesKey = CryptoJS.lib.WordArray.create(derived.words.slice(4));
-            const ciphertext = CryptoJS.AES.encrypt(msg, aesKey, {iv, mode:CryptoJS.mode.CBC, padding:CryptoJS.pad.Pkcs7});
-            return `${salt.toString(CryptoJS.enc.Base64)}:` +
-                   `${iv.toString(CryptoJS.enc.Base64)}:` +
-                   `${ciphertext.toString()}`;
-        } catch(e){ console.error(e); return null; }
-    };
+            const cipher = document.getElementById('cipherInput').value.trim();
+            const l1 = document.getElementById('dLayer1').value.trim();
+            const l2 = document.getElementById('dLayer2').value.trim();
+            const l3 = document.getElementById('dLayer3').value.trim();
 
-    /* ---------- AES‑256 DECRYPTION ---------- */
-    const decrypt = (payload,l1,l2,l3) => {
-        try {
-            const [b64Salt,b64Iv,b64Cipher] = payload.split(':');
-            const salt = CryptoJS.enc.Base64.parse(b64Salt);
-            const iv   = CryptoJS.enc.Base64.parse(b64Iv);
-            const cipher = CryptoJS.enc.Base64.parse(b64Cipher);
-            const key = l1+l2+l3;
-            const derived = CryptoJS.PBKDF2(key, salt, {keySize:48/4, iterations:2000});
-            const aesKey = CryptoJS.lib.WordArray.create(derived.words.slice(4));
-            const plain = CryptoJS.AES.decrypt({ciphertext:cipher}, aesKey, {iv, mode:CryptoJS.mode.CBC, padding:CryptoJS.pad.Pkcs7});
-            return plain.toString(CryptoJS.enc.Utf8) || null;
-        } catch(e){ console.error(e); return null; }
-    };
+            if (!cipher) throw new Error('Ciphertext cannot be empty');
+            if (!/^\d{6}$/.test(l1)) throw new Error('Layer 1 must be 6 digits');
+            if (!/^[A-Za-z0-9]{8}$/.test(l2)) throw new Error('Layer 2 must be 8 alphanumeric characters');
+            if (!/^[!@#$%^&*]{4}$/.test(l3)) throw new Error('Layer 3 must be 4 symbols');
 
-    /* ---------- BUTTON LISTENERS ---------- */
-    document.getElementById('encrypt-btn').addEventListener('click', () => {
-        const msg = document.getElementById('message-input').value.trim();
-        const l1 = document.getElementById('layer1').value.trim();
-        const l2 = document.getElementById('layer2').value.trim();
-        const l3 = document.getElementById('layer3').value.trim();
-
-        if (!msg) return alert('Enter a message.');
-        if (!validate(l1,l2,l3).ok) return alert('Passwords must follow the required patterns.');
-
-        const enc = encrypt(msg,l1,l2,l3);
-        if (enc) document.getElementById('encrypted-output').value = enc;
-        else alert('Encryption failed – see console.');
+            const plain = decryptMessage(cipher, l1, l2, l3);
+            document.getElementById('plainOutput').value = plain;
+        } catch (e) {
+            alert(e.message);
+        }
     });
 
-    document.getElementById('decrypt-btn').addEventListener('click', () => {
-        const payload = document.getElementById('encrypted-input').value.trim();
-        const l1 = document.getElementById('decrypt-layer1').value.trim();
-        const l2 = document.getElementById('decrypt-layer2').value.trim();
-        const l3 = document.getElementById('decrypt-layer3').value.trim();
+    // Copy‑to‑clipboard buttons
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'toast show';
+        toast.textContent = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 1500);
+    }
 
-        if (!payload) return alert('Paste an encrypted string.');
-        if (!validate(l1,l2,l3).ok) return alert('Passwords must follow the required patterns.');
-
-        const dec = decrypt(payload,l1,l2,l3);
-        if (dec !== null) document.getElementById('decrypted-output').value = dec;
-        else alert('Decryption failed – check password & ciphertext.');
+    document.querySelectorAll('.copyBtn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.target);
+            target.select();
+            navigator.clipboard.writeText(target.value).then(() => {
+                showToast('Copied to clipboard!');
+            }).catch(() => {
+                alert('Copy failed');
+            });
+        });
     });
 });
