@@ -2,10 +2,10 @@
   'use strict';
 
   const ITERATIONS = 600000;
+  const LEGACY_ITERATIONS = 600000;
   const SALT_BYTES = 16;
   const IV_BYTES = 12;
   const SYMBOLS = '!@#$%^&*()-_=+[]{};:,.?/~';
-  const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   const DIGITS = '0123456789';
 
   const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
@@ -48,45 +48,40 @@
       : button.closest('.password-control, .password-input-wrap')?.querySelector('input');
     if (!input) return;
     const showing = input.type === 'password';
+    const value = input.value;
     input.type = showing ? 'text' : 'password';
+    input.value = value;
     button.textContent = showing ? 'Hide' : 'Show';
     button.setAttribute('aria-pressed', String(showing));
     button.setAttribute('aria-controls', input.id);
-    button.setAttribute('aria-label', (showing ? 'Hide ' : 'Show ') + input.getAttribute('aria-label'));
+    const part = input.id.match(/layer-(\d+)$/);
+    const label = part ? 'password part ' + part[1] : 'password';
+    button.setAttribute('aria-label', (showing ? 'Hide ' : 'Show ') + label);
   });
 
-  // Validate all password layers before concatenating the exact 18-character passphrase.
   function getPassphrase(prefix) {
-    const one = document.getElementById(prefix + '-layer-1').value;
-    const two = document.getElementById(prefix + '-layer-2').value;
-    const three = document.getElementById(prefix + '-layer-3').value;
-    if (!/^[0-9]{6}$/.test(one)) throw new Error('Layer 1 must contain exactly 6 digits.');
-    if (!/^[A-Za-z0-9]{8}$/.test(two)) throw new Error('Layer 2 must contain exactly 8 letters or digits.');
-    if (Array.from(three).length !== 4 || Array.from(three).some(function (char) { return !SYMBOLS.includes(char); })) {
-      throw new Error('Layer 3 must contain exactly 4 allowed symbols.');
-    }
-    return one + two + three;
-  }
-
-  // Rejection sampling produces unbiased password characters from the browser CSPRNG.
-  function randomCharacter(alphabet) {
-    const limit = Math.floor(256 / alphabet.length) * alphabet.length;
-    const values = new Uint8Array(32);
-    let byte;
-    do {
-      crypto.getRandomValues(values);
-      for (let index = 0; index < values.length; index += 1) {
-        if (values[index] < limit) return alphabet[values[index] % alphabet.length];
+    const values = [];
+    for (let part = 1; part <= 3; part += 1) {
+      const value = document.getElementById(prefix + '-layer-' + part).value;
+      if (!/^[0-9]{9}$/.test(value)) {
+        throw new Error('Password part ' + part + ' must contain exactly 9 digits.');
       }
-      byte = 255;
-    } while (byte >= limit);
-    return alphabet[0];
+      values.push(value);
+    }
+    return values.join('');
   }
 
-  function randomLayer(alphabet, length) {
-    let value = '';
-    for (let index = 0; index < length; index += 1) value += randomCharacter(alphabet);
-    return value;
+  // Uniform cryptographic digit sampling, including leading zeroes.
+  function generateNineDigits() {
+    let result = '';
+    const buffer = new Uint8Array(32);
+    while (result.length < 9) {
+      crypto.getRandomValues(buffer);
+      for (let index = 0; index < buffer.length && result.length < 9; index += 1) {
+        if (buffer[index] < 250) result += String(buffer[index] % 10);
+      }
+    }
+    return result;
   }
 
   document.querySelectorAll('.generate-password').forEach(function (button) {
@@ -96,10 +91,10 @@
         return;
       }
       const prefix = button.dataset.prefix;
-      document.getElementById(prefix + '-layer-1').value = randomLayer(DIGITS, 6);
-      document.getElementById(prefix + '-layer-2').value = randomLayer(ALPHANUMERIC, 8);
-      document.getElementById(prefix + '-layer-3').value = randomLayer(SYMBOLS, 4);
-      showToast('Random password generated. Save it before leaving this page.');
+      for (let part = 1; part <= 3; part += 1) {
+        document.getElementById(prefix + '-layer-' + part).value = generateNineDigits();
+      }
+      showToast('Three-part random password generated. Save it before leaving this page.');
     });
   });
 
@@ -119,10 +114,10 @@
     return bytes;
   }
 
-  async function deriveKey(passphrase, salt, usage) {
+  async function deriveKey(passphrase, salt, usage, iterations) {
     const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
     return crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: salt, iterations: ITERATIONS, hash: 'SHA-256' },
+      { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
       material,
       { name: 'AES-GCM', length: 256 },
       false,
@@ -130,28 +125,48 @@
     );
   }
 
-  // Web Crypto AES-GCM appends its authentication tag to the encrypted bytes.
+  // Current records use three 9-digit parts, fresh salt and IV, and AES-GCM's appended auth tag.
   async function encryptMessage(message, passphrase) {
     const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
     const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-    const key = await deriveKey(passphrase, salt, 'encrypt');
+    const key = await deriveKey(passphrase, salt, 'encrypt', ITERATIONS);
     const ciphertext = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(message)
+      { name: 'AES-GCM', iv: iv, tagLength: 128 }, key, new TextEncoder().encode(message)
     );
-    return [bytesToBase64(salt), bytesToBase64(iv), bytesToBase64(new Uint8Array(ciphertext))].join(':');
+    return ['v3', bytesToBase64(salt), bytesToBase64(iv), bytesToBase64(new Uint8Array(ciphertext))].join(':');
   }
 
-  // Generic decryption failure avoids distinguishing malformed data from wrong passwords or tampering.
-  async function decryptMessage(encoded, passphrase) {
+  function getLegacyPassphrase() {
+    const one = document.getElementById('legacy-layer-1').value;
+    const two = document.getElementById('legacy-layer-2').value;
+    const three = document.getElementById('legacy-layer-3').value;
+    if (!/^[0-9]{6}$/.test(one)) throw new Error('Enter the older Layer 1 password (6 digits).');
+    if (!/^[A-Za-z0-9]{8}$/.test(two)) throw new Error('Enter the older Layer 2 password (8 letters or digits).');
+    if (Array.from(three).length !== 4 || Array.from(three).some(function (char) { return !SYMBOLS.includes(char); })) {
+      throw new Error('Enter the older Layer 3 password (4 allowed symbols).');
+    }
+    return one + two + three;
+  }
+
+  async function decryptMessage(encoded, passphrase, iterations) {
     try {
       const parts = encoded.trim().split(':');
-      if (parts.length !== 3) throw new Error('Malformed ciphertext.');
-      const salt = base64ToBytes(parts[0]);
-      const iv = base64ToBytes(parts[1]);
-      const ciphertext = base64ToBytes(parts[2]);
+      let saltText;
+      let ivText;
+      let ciphertextText;
+      if (parts.length === 4 && parts[0] === 'v3') {
+        saltText = parts[1]; ivText = parts[2]; ciphertextText = parts[3];
+      } else if (parts.length === 3) {
+        saltText = parts[0]; ivText = parts[1]; ciphertextText = parts[2];
+      } else {
+        throw new Error('Malformed ciphertext.');
+      }
+      const salt = base64ToBytes(saltText);
+      const iv = base64ToBytes(ivText);
+      const ciphertext = base64ToBytes(ciphertextText);
       if (salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length < 16) throw new Error('Malformed ciphertext.');
-      const key = await deriveKey(passphrase, salt, 'decrypt');
-      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ciphertext);
+      const key = await deriveKey(passphrase, salt, 'decrypt', iterations);
+      const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, ciphertext);
       return new TextDecoder('utf-8', { fatal: true }).decode(plaintext);
     } catch (_) {
       throw new Error('Decryption failed. Check the encrypted data and password.');
@@ -185,11 +200,13 @@
         if (!message.length) throw new Error('Enter a message to encrypt.');
         const encrypted = await encryptMessage(message, getPassphrase('encrypt'));
         document.getElementById('encrypt-output').value = encrypted;
-        setStatus(status, 'Message encrypted successfully.', 'success');
+        setStatus(status, 'Encrypted with PBKDF2-SHA-256 and AES-256-GCM.', 'success');
       } else {
         const encoded = document.getElementById('decrypt-data').value;
         if (!encoded.trim()) throw new Error('Paste encrypted data to decrypt.');
-        const decrypted = await decryptMessage(encoded, getPassphrase('decrypt'));
+        const isCurrent = encoded.trim().startsWith('v3:');
+        const passphrase = isCurrent ? getPassphrase('decrypt') : getLegacyPassphrase();
+        const decrypted = await decryptMessage(encoded, passphrase, isCurrent ? ITERATIONS : LEGACY_ITERATIONS);
         document.getElementById('decrypt-output').value = decrypted;
         setStatus(status, 'Message decrypted successfully.', 'success');
       }
