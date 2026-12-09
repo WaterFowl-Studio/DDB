@@ -1,148 +1,163 @@
-document.addEventListener('DOMContentLoaded', function() {
-    // DOM Elements
-    const tabButtons = document.querySelectorAll('.tab-button');
-    const tabContents = document.querySelectorAll('.tab-content');
-    const encryptBtn = document.getElementById('encrypt-btn');
-    const decryptBtn = document.getElementById('decrypt-btn');
-    const copyButtons = document.querySelectorAll('.copy-btn');
+/* -------------------------------------------------------------
+   DDB Vault – Full JavaScript
+   • Tab handling
+   • Password visibility toggles
+   • Copy‑to‑clipboard with feedback
+   • Three‑layer password validation
+   • AES‑256 encryption/decryption (CryptoJS)
+   ------------------------------------------------------------- */
 
-    // Initialize
-    setupTabs();
-    setupCopyButtons();
+document.addEventListener('DOMContentLoaded', () => {
+    /* ---------- TAB SWITCHING ---------- */
+    const tabs = document.querySelectorAll('.tab');
+    const panels = document.querySelectorAll('.tab-content');
 
-    // Tab functionality
-    function setupTabs() {
-        tabButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                const tabId = button.getAttribute('data-tab');
+    tabs.forEach(t => t.addEventListener('click', () => {
+        tabs.forEach(b => b.classList.remove('active'));
+        panels.forEach(p => p.classList.remove('active'));
 
-                // Update buttons
-                tabButtons.forEach(btn => btn.classList.remove('active'));
-                button.classList.add('active');
+        t.classList.add('active');
+        document.getElementById(t.dataset.tab).classList.add('active');
+    }));
 
-                // Update content
-                tabContents.forEach(content => {
-                    content.classList.remove('active');
-                    if (content.id === tabId) {
-                        content.classList.add('active');
-                    }
-                });
-            });
-        });
-    }
+    /* ---------- COPY TO CLIPBOARD ---------- */
+    window.copyToClipboard = (elemId) => {
+        const el = document.getElementById(elemId);
+        el.select();
+        document.execCommand('copy');
 
-    // Copy to clipboard functionality
-    function setupCopyButtons() {
-        copyButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                const targetId = button.getAttribute('data-clipboard-target');
-                const targetElement = document.getElementById(targetId);
+        const btn = el.nextElementSibling;
+        btn.innerHTML = '<i class="fas fa-check"></i>';
+        setTimeout(() => btn.innerHTML = '<i class="far fa-copy"></i>', 2000);
+    };
 
-                if (targetElement) {
-                    targetElement.select();
-                    document.execCommand('copy');
+    /* ---------- PASSWORD VISIBILITY TOGGLE ---------- */
+    window.togglePassword = (fieldId) => {
+        const field = document.getElementById(fieldId);
+        const icon  = field.nextElementSibling.querySelector('i');
 
-                    // Visual feedback
-                    button.innerHTML = '<i class="fas fa-check"></i>';
-                    setTimeout(() => {
-                        button.innerHTML = '<i class="far fa-copy"></i>';
-                    }, 2000);
-                }
-            });
-        });
-    }
+        if (field.type === 'password') {
+            field.type = 'text';
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        } else {
+            field.type = 'password';
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        }
+    };
 
-    // Password validation
-    function validatePasswords(layer1, layer2, layer3) {
-        const layer1Regex = /^\d{6}$/;
-        const layer2Regex = /^[a-zA-Z0-9]{8}$/;
-        const layer3Regex = /^[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]{4}$/;
+    /* ---------- VALIDATION ---------- */
+    const validatePasswords = (l1, l2, l3) => {
+        const p1 = /^\d{6}$/.test(l1);                                   // 6 digits
+        const p2 = /^[a-zA-Z0-9]{8}$/.test(l2);                          // 8 alphanumeric
+        const p3 = /^[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]{4}$/.test(l3); // 4 symbols
+        return { valid: p1 && p2 && p3, p1, p2, p3 };
+    };
 
-        return {
-            layer1: layer1Regex.test(layer1),
-            layer2: layer2Regex.test(layer2),
-            layer3: layer3Regex.test(layer3)
-        };
-    }
-
-    // Encryption/Decryption functions (simplified for demo)
-    function encryptMessage(message, layer1, layer2, layer3) {
-        // In a real implementation, this would use AES-256
-        // For demo purposes, we'll just combine the passwords with the message
-        const combinedKey = layer1 + layer2 + layer3;
-        return btoa(combinedKey + '||' + message);
-    }
-
-    function decryptMessage(encrypted, layer1, layer2, layer3) {
+    /* ---------- AES‑256 ENCRYPTION ---------- */
+    const encryptMessage = (msg, l1, l2, l3) => {
         try {
-            // In a real implementation, this would use AES-256 decryption
-            const combinedKey = layer1 + layer2 + layer3;
-            const decoded = atob(encrypted);
-            const parts = decoded.split('||');
+            const baseKey = l1 + l2 + l3;                       // 18‑char composite
+            const salt = CryptoJS.lib.WordArray.random(128/8); // 16‑byte random salt
 
-            if (parts[0] === combinedKey) {
-                return parts[1];
-            } else {
-                throw new Error('Invalid password combination');
-            }
+            // Derive 384‑bit material: 32‑byte AES key + 16‑byte IV
+            const derived = CryptoJS.PBKDF2(baseKey, salt, {
+                keySize: 48/4,   // 48 bytes = 384 bits
+                iterations: 2000
+            });
+
+            const iv = CryptoJS.lib.WordArray.create(derived.words.slice(0, 4));   // 16 bytes
+            const aesKey = CryptoJS.lib.WordArray.create(derived.words.slice(4)); // 32 bytes
+
+            const encrypted = CryptoJS.AES.encrypt(msg, aesKey, {
+                iv: iv,
+                mode: CryptoJS.mode.CBC,
+                padding: CryptoJS.pad.Pkcs7
+            });
+
+            // Encode as Base64 strings separated by ':'
+            return `${salt.toString(CryptoJS.enc.Base64)}:` +
+                   `${iv.toString(CryptoJS.enc.Base64)}:` +
+                   `${encrypted.toString()}`;
         } catch (e) {
+            console.error('Encryption error:', e);
             return null;
         }
-    }
+    };
 
-    // Event listeners for buttons
-    encryptBtn.addEventListener('click', () => {
-        const message = document.getElementById('message-input').value;
-        const layer1 = document.getElementById('layer1').value;
-        const layer2 = document.getElementById('layer2').value;
-        const layer3 = document.getElementById('layer3').value;
+    /* ---------- AES‑256 DECRYPTION ---------- */
+    const decryptMessage = (payload, l1, l2, l3) => {
+        try {
+            const [b64Salt, b64Iv, b64Cipher] = payload.split(':');
+            if (!b64Salt || !b64Iv || !b64Cipher) throw new Error('Invalid payload');
 
-        const validation = validatePasswords(layer1, layer2, layer3);
+            const salt = CryptoJS.enc.Base64.parse(b64Salt);
+            const iv   = CryptoJS.enc.Base64.parse(b64Iv);
+            const cipher = CryptoJS.enc.Base64.parse(b64Cipher);
 
-        if (!message) {
-            alert('Please enter a message to encrypt');
+            const baseKey = l1 + l2 + l3;
+            const derived = CryptoJS.PBKDF2(baseKey, salt, {
+                keySize: 48/4,
+                iterations: 2000
+            });
+            const aesKey = CryptoJS.lib.WordArray.create(derived.words.slice(4));
+
+            const decrypted = CryptoJS.AES.decrypt({ ciphertext: cipher }, aesKey, {
+                iv: iv,
+                mode: CryptoJS.mode.CBC,
+                padding: CryptoJS.pad.Pkcs7
+            });
+
+            const plaintext = decrypted.toString(CryptoJS.enc.Utf8);
+            return plaintext || null;    // null → wrong password or corrupted data
+        } catch (e) {
+            console.error('Decryption error:', e);
+            return null;
+        }
+    };
+
+    /* ---------- BUTTON LISTENERS ---------- */
+    document.getElementById('encrypt-btn').addEventListener('click', () => {
+        const msg = document.getElementById('message-input').value.trim();
+        const l1  = document.getElementById('layer1').value.trim();
+        const l2  = document.getElementById('layer2').value.trim();
+        const l3  = document.getElementById('layer3').value.trim();
+
+        const val = validatePasswords(l1, l2, l3);
+        if (!msg) { alert('Enter a message to encrypt.'); return; }
+        if (!val.valid) {
+            alert('Passwords must match:\n' +
+                  '- Layer 1: exactly 6 digits\n' +
+                  '- Layer 2: exactly 8 alphanumeric characters\n' +
+                  '- Layer 3: exactly 4 symbols');
             return;
         }
 
-        if (!validation.layer1 || !validation.layer2 || !validation.layer3) {
-            alert('Please enter valid passwords for all layers:\n\n' +
-                  '- Layer 1: 6-digit number\n' +
-                  '- Layer 2: 8-character alphanumeric\n' +
-                  '- Layer 3: 4-character symbol mix');
-            return;
+        const enc = encryptMessage(msg, l1, l2, l3);
+        if (enc) {
+            document.getElementById('encrypted-output').value = enc;
+        } else {
+            alert('Encryption failed – see console for details.');
         }
-
-        const encrypted = encryptMessage(message, layer1, layer2, layer3);
-        document.getElementById('encrypted-output').value = encrypted;
     });
 
-    decryptBtn.addEventListener('click', () => {
-        const encrypted = document.getElementById('encrypted-input').value;
-        const layer1 = document.getElementById('decrypt-layer1').value;
-        const layer2 = document.getElementById('decrypt-layer2').value;
-        const layer3 = document.getElementById('decrypt-layer3').value;
+    document.getElementById('decrypt-btn').addEventListener('click', () => {
+        const payload = document.getElementById('encrypted-input').value.trim();
+        const l1 = document.getElementById('decrypt-layer1').value.trim();
+        const l2 = document.getElementById('decrypt-layer2').value.trim();
+        const l3 = document.getElementById('decrypt-layer3').value.trim();
 
-        const validation = validatePasswords(layer1, layer2, layer3);
-
-        if (!encrypted) {
-            alert('Please enter an encrypted message to decrypt');
+        const val = validatePasswords(l1, l2, l3);
+        if (!payload) { alert('Paste an encrypted message to decrypt.'); return; }
+        if (!val.valid) {
+            alert('Passwords must match the same pattern used for encryption.');
             return;
         }
 
-        if (!validation.layer1 || !validation.layer2 || !validation.layer3) {
-            alert('Please enter valid passwords for all layers:\n\n' +
-                  '- Layer 1: 6-digit number\n' +
-                  '- Layer 2: 8-character alphanumeric\n' +
-                  '- Layer 3: 4-character symbol mix');
-            return;
-        }
-
-        const decrypted = decryptMessage(encrypted, layer1, layer2, layer3);
-
-        if (decrypted) {
-            document.getElementById('decrypted-output').value = decrypted;
+        const dec = decryptMessage(payload, l1, l2, l3);
+        if (dec !== null) {
+            document.getElementById('decrypted-output').value = dec;
         } else {
-            alert('Decryption failed. Please check your passwords and try again.');
+            alert('Decryption failed – check the ciphertext and passwords.');
         }
     });
 });
