@@ -3,446 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DDB Vault - Military-Grade Encryption</title>
+    <title>DDB - Duck Database Encryption</title>
+    <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@300;400;500;600;700&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #00f2fe;
-            --primary-dark: #00c9ff;
-            --secondary: #ff006e;
-            --dark: #0a0a1a;
-            --light: #f8f9fa;
-            --success: #00ff9d;
-            --danger: #ff2e63;
-            --warning: #ffcc00;
-            --info: #00d1ff;
-            --glass: rgba(15, 15, 35, 0.7);
-            --glass-border: rgba(110, 110, 255, 0.2);
-            --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Rajdhani', sans-serif;
-            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3a 100%);
-            min-height: 100vh;
-            color: var(--light);
-            overflow-x: hidden;
-            position: relative;
-        }
-
-        /* Prism Background Effect */
-        .prism-background {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-            background: linear-gradient(45deg,
-                rgba(0, 242, 254, 0.1) 0%,
-                rgba(255, 0, 110, 0.1) 25%,
-                rgba(0, 242, 254, 0.1) 50%,
-                rgba(255, 0, 110, 0.1) 75%,
-                rgba(0, 242, 254, 0.1) 100%);
-            background-size: 400% 400%;
-            animation: prismShift 15s ease infinite;
-        }
-
-        @keyframes prismShift {
-            0% { background-position: 0% 0%; }
-            50% { background-position: 100% 100%; }
-            100% { background-position: 0% 0%; }
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 2rem auto;
-            padding: 2rem;
-            background: var(--glass);
-            border-radius: 20px;
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 0 30px rgba(0, 242, 254, 0.1);
-            backdrop-filter: blur(10px);
-            position: relative;
-            z-index: 1;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 3rem;
-            animation: slideDown 0.6s ease-out;
-        }
-
-        h1 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 2.5rem;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            margin-bottom: 0.5rem;
-            letter-spacing: 1px;
-        }
-
-        .subtitle {
-            color: rgba(255, 255, 255, 0.7);
-            font-weight: 300;
-            font-size: 1rem;
-        }
-
-        .tabs {
-            display: flex;
-            justify-content: center;
-            margin-bottom: 2rem;
-            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
-            gap: 1px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 10px;
-            padding: 5px;
-        }
-
-        .tab-button {
-            flex: 1;
-            padding: 1rem;
-            background: transparent;
-            border: none;
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 1rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: var(--transition);
-            border-radius: 8px;
-            position: relative;
-            z-index: 1;
-        }
-
-        .tab-button.active {
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            box-shadow: 0 0 20px rgba(0, 242, 254, 0.3);
-        }
-
-        .tab-content {
-            display: none;
-            animation: fadeIn 0.5s ease-out;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        .security-meter {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 2rem;
-            padding: 1rem;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 10px;
-            border: 1px solid var(--glass-border);
-        }
-
-        .meter-item {
-            text-align: center;
-            flex: 1;
-        }
-
-        .meter-icon {
-            width: 40px;
-            height: 40px;
-            margin: 0 auto 0.5rem;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.2rem;
-        }
-
-        .meter-label {
-            font-size: 0.8rem;
-            color: rgba(255, 255, 255, 0.6);
-            margin-bottom: 0.3rem;
-        }
-
-        .meter-value {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: var(--primary);
-        }
-
-        .password-section {
-            background: rgba(0, 0, 0, 0.2);
-            padding: 2rem;
-            border-radius: 15px;
-            margin-bottom: 2rem;
-            border: 1px solid var(--glass-border);
-            position: relative;
-        }
-
-        .password-section h3 {
-            font-family: 'Orbitron', sans-serif;
-            color: var(--primary);
-            margin-bottom: 1.5rem;
-            font-weight: 600;
-            text-align: center;
-            position: relative;
-            padding-bottom: 0.5rem;
-        }
-
-        .password-section h3::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 60px;
-            height: 3px;
-            background: linear-gradient(90deg, transparent, var(--primary), transparent);
-        }
-
-        .password-layer {
-            margin-bottom: 1.5rem;
-            position: relative;
-        }
-
-        .password-layer label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.8);
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .password-layer input {
-            width: 100%;
-            padding: 1rem;
-            border: 2px solid var(--glass-border);
-            border-radius: 10px;
-            font-size: 1rem;
-            background: rgba(0, 0, 0, 0.3);
-            color: white;
-            transition: var(--transition);
-            font-family: 'Orbitron', sans-serif;
-        }
-
-        .password-layer input:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
-        }
-
-        .input-section, .output-section {
-            background: rgba(0, 0, 0, 0.2);
-            padding: 2rem;
-            border-radius: 15px;
-            margin-bottom: 2rem;
-            border: 1px solid var(--glass-border);
-        }
-
-        .input-section label, .output-section label {
-            display: block;
-            margin-bottom: 1rem;
-            font-weight: 500;
-            color: rgba(255, 255, 255, 0.8);
-            font-size: 1rem;
-        }
-
-        textarea {
-            width: 100%;
-            min-height: 150px;
-            padding: 1rem;
-            border: 2px solid var(--glass-border);
-            border-radius: 10px;
-            font-family: 'Orbitron', sans-serif;
-            font-size: 1rem;
-            resize: vertical;
-            background: rgba(0, 0, 0, 0.3);
-            color: white;
-            transition: var(--transition);
-        }
-
-        textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
-        }
-
-        .output-box {
-            position: relative;
-        }
-
-        .copy-btn {
-            position: absolute;
-            right: 10px;
-            top: 10px;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            border: none;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: var(--transition);
-            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
-        }
-
-        .copy-btn:hover {
-            transform: scale(1.1);
-            box-shadow: 0 0 25px rgba(0, 242, 254, 0.5);
-        }
-
-        .action-btn {
-            display: block;
-            width: 100%;
-            padding: 1rem;
-            background: linear-gradient(135deg, var(--primary), var(--secondary));
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: var(--transition);
-            margin-top: 1rem;
-            font-family: 'Orbitron', sans-serif;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            box-shadow: 0 0 20px rgba(0, 242, 254, 0.3);
-        }
-
-        .action-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0 30px rgba(0, 242, 254, 0.5);
-        }
-
-        .action-btn:active {
-            transform: translateY(0);
-        }
-
-        .action-btn i {
-            margin-right: 8px;
-        }
-
-        /* Animations */
-        @keyframes slideDown {
-            from { opacity: 0; transform: translateY(-30px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-        }
-
-        /* Notifications */
-        .notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 15px 25px;
-            border-radius: 10px;
-            color: white;
-            font-weight: 500;
-            box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
-            z-index: 1000;
-            animation: slideInRight 0.3s ease-out;
-            font-family: 'Rajdhani', sans-serif;
-        }
-
-        @keyframes slideInRight {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-
-        @keyframes slideOutRight {
-            from { transform: translateX(0); opacity: 1; }
-            to { transform: translateX(100%); opacity: 0; }
-        }
-
-        /* Responsive */
-        @media (max-width: 768px) {
-            .container {
-                margin: 1rem;
-                padding: 1.5rem;
-            }
-
-            h1 {
-                font-size: 2rem;
-            }
-
-            .tab-button {
-                padding: 0.8rem;
-                font-size: 0.9rem;
-            }
-        }
-    </style>
 </head>
 <body>
     <div class="prism-background"></div>
-
-    <div class="container">
-        <div class="header">
-            <h1>DDB VAULT</h1>
-            <p class="subtitle">Military-Grade Message Encryption</p>
-        </div>
+    <div class="glass-container">
+        <header>
+            <h1><i class="fas fa-lock"></i> DDB Encryption</h1>
+            <p class="subtitle">Three-layer security for your messages</p>
+        </header>
 
         <div class="tabs">
             <button class="tab-button active" data-tab="encrypt">
-                <i class="fas fa-lock"></i> ENCRYPT
+                <i class="fas fa-lock"></i> Encrypt
             </button>
             <button class="tab-button" data-tab="decrypt">
-                <i class="fas fa-unlock"></i> DECRYPT
+                <i class="fas fa-unlock"></i> Decrypt
             </button>
         </div>
 
         <div class="tab-content active" id="encrypt">
-            <div class="password-section">
-                <h3>SECURITY LAYERS</h3>
-                <div class="password-layer">
-                    <label><i class="fas fa-hashtag"></i> Layer 1: 6-digit code</label>
+            <div class="input-group">
+                <label for="message-input">Message</label>
+                <textarea id="message-input" placeholder="Enter your secret message here..."></textarea>
+            </div>
+
+            <div class="password-layers">
+                <div class="layer">
+                    <label>Layer 1 (6-digit)</label>
                     <input type="password" id="layer1" placeholder="123456" maxlength="6">
                 </div>
-                <div class="password-layer">
-                    <label><i class="fas fa-key"></i> Layer 2: 8-character code</label>
-                    <input type="password" id="layer2" placeholder="aB3dE7fG" maxlength="8">
+                <div class="layer">
+                    <label>Layer 2 (8-char)</label>
+                    <input type="password" id="layer2" placeholder="abc123!@" maxlength="8">
                 </div>
-                <div class="password-layer">
-                    <label><i class="fas fa-shield-alt"></i> Layer 3: 4-symbol code</label>
+                <div class="layer">
+                    <label>Layer 3 (4-symbol)</label>
                     <input type="password" id="layer3" placeholder="!@#$" maxlength="4">
                 </div>
             </div>
 
-            <div class="input-section">
-                <label><i class="fas fa-edit"></i> Message to Encrypt</label>
-                <textarea id="encrypt-message" placeholder="Enter your secret message here..."></textarea>
-                <button id="encrypt-btn" class="action-btn">
-                    <i class="fas fa-lock"></i> ENCRYPT MESSAGE
-                </button>
-            </div>
+            <button id="encrypt-btn" class="action-button">
+                <i class="fas fa-lock"></i> Encrypt Message
+            </button>
 
-            <div class="output-section">
-                <label><i class="fas fa-file-alt"></i> Encrypted Result</label>
-                <div class="output-box">
+            <div class="output-group">
+                <label for="encrypted-output">Encrypted Result</label>
+                <div class="output-container">
                     <textarea id="encrypted-output" readonly></textarea>
-                    <button id="copy-encrypt" class="copy-btn" title="Copy to clipboard">
+                    <button class="copy-btn" data-clipboard-target="encrypted-output">
                         <i class="far fa-copy"></i>
                     </button>
                 </div>
@@ -450,35 +61,35 @@
         </div>
 
         <div class="tab-content" id="decrypt">
-            <div class="password-section">
-                <h3>SECURITY LAYERS</h3>
-                <div class="password-layer">
-                    <label><i class="fas fa-hashtag"></i> Layer 1: 6-digit code</label>
+            <div class="input-group">
+                <label for="encrypted-input">Encrypted Message</label>
+                <textarea id="encrypted-input" placeholder="Paste your encrypted message here..."></textarea>
+            </div>
+
+            <div class="password-layers">
+                <div class="layer">
+                    <label>Layer 1 (6-digit)</label>
                     <input type="password" id="decrypt-layer1" placeholder="123456" maxlength="6">
                 </div>
-                <div class="password-layer">
-                    <label><i class="fas fa-key"></i> Layer 2: 8-character code</label>
-                    <input type="password" id="decrypt-layer2" placeholder="aB3dE7fG" maxlength="8">
+                <div class="layer">
+                    <label>Layer 2 (8-char)</label>
+                    <input type="password" id="decrypt-layer2" placeholder="abc123!@" maxlength="8">
                 </div>
-                <div class="password-layer">
-                    <label><i class="fas fa-shield-alt"></i> Layer 3: 4-symbol code</label>
+                <div class="layer">
+                    <label>Layer 3 (4-symbol)</label>
                     <input type="password" id="decrypt-layer3" placeholder="!@#$" maxlength="4">
                 </div>
             </div>
 
-            <div class="input-section">
-                <label><i class="fas fa-file-code"></i> Encrypted Message</label>
-                <textarea id="decrypt-message" placeholder="Paste your encrypted message here..."></textarea>
-                <button id="decrypt-btn" class="action-btn">
-                    <i class="fas fa-unlock"></i> DECRYPT MESSAGE
-                </button>
-            </div>
+            <button id="decrypt-btn" class="action-button">
+                <i class="fas fa-unlock"></i> Decrypt Message
+            </button>
 
-            <div class="output-section">
-                <label><i class="fas fa-eye"></i> Decrypted Result</label>
-                <div class="output-box">
+            <div class="output-group">
+                <label for="decrypted-output">Decrypted Result</label>
+                <div class="output-container">
                     <textarea id="decrypted-output" readonly></textarea>
-                    <button id="copy-decrypt" class="copy-btn" title="Copy to clipboard">
+                    <button class="copy-btn" data-clipboard-target="decrypted-output">
                         <i class="far fa-copy"></i>
                     </button>
                 </div>
@@ -486,27 +97,6 @@
         </div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Tab switching
-            const tabButtons = document.querySelectorAll('.tab-button');
-            const tabContents = document.querySelectorAll('.tab-content');
-
-            tabButtons.forEach(button => {
-                button.addEventListener('click', () => {
-                    const targetTab = button.getAttribute('data-tab');
-
-                    tabButtons.forEach(btn => btn.classList.remove('active'));
-                    tabContents.forEach(content => content.classList.remove('active'));
-
-                    button.classList.add('active');
-                    document.getElementById(targetTab).classList.add('active');
-                });
-            });
-
-            // Copy to clipboard functionality
-            function setupCopyButton(buttonId, outputId) {
-                const copyBtn = document.getElementById(buttonId);
-                const output = document.getElementById(outputId);
-
-                copyBtn.addEventListener('
+    <script src="script.js"></script>
+</body>
+</html>
