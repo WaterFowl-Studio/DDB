@@ -178,4 +178,108 @@ document.addEventListener('DOMContentLoaded', function() {
         const encrypted = document.getElementById('decrypt-message').value;
         const layer1 = document.getElementById('decrypt-layer1').value;
         const layer2 = document.getElementById('decrypt-layer2').value;
-        const layer3 = document.getElement
+        const layer3 = document.getElementById('decrypt-layer3').value;
+
+        if (!encrypted || !layer1 || !layer2 || !layer3) {
+            showNotification('Please fill in all password layers and the encrypted message', 'danger');
+            return;
+        }
+
+        if (layer1.length !== 6 || !/^\d+$/.test(layer1)) {
+            showNotification('Layer 1 must be a 6-digit number', 'danger');
+            return;
+        }
+
+        if (layer2.length !== 8 || !/^[a-zA-Z0-9]+$/.test(layer2)) {
+            showNotification('Layer 2 must be 8 alphanumeric characters', 'danger');
+            return;
+        }
+
+        if (layer3.length !== 4 || !/^[^a-zA-Z0-9]+$/.test(layer3)) {
+            showNotification('Layer 3 must be 4 special characters', 'danger');
+            return;
+        }
+
+        try {
+            // Simple decryption (in a real app, use a proper crypto library)
+            const decrypted = decodeURIComponent(atob(encrypted));
+            const parts = decrypted.split('|||');
+
+            if (parts.length !== 2) {
+                throw new Error('Invalid encrypted format');
+            }
+
+            const message = parts[0];
+            const key = parts[1];
+
+            if (key !== layer1 + layer2 + layer3) {
+                throw new Error('Incorrect password layers');
+            }
+
+            document.getElementById('decrypted-output').value = message;
+            showNotification('Message decrypted successfully!', 'success');
+        } catch (e) {
+            showNotification('Decryption failed: ' + e.message, 'danger');
+        }
+    }
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.textContent = message;
+        notification.style.position = 'fixed';
+        notification.style.top = '20px';
+        notification.style.right = '20px';
+        notification.style.padding = '15px 25px';
+        notification.style.borderRadius = '10px';
+        notification.style.color = 'white';
+        notification.style.fontWeight = '500';
+        notification.style.boxShadow = '0 4px 15px rgba(0,0,0,0.2)';
+        notification.style.zIndex = '1000';
+        notification.style.animation = 'fadeInRight 0.3s ease';
+
+        if (type === 'success') {
+            notification.style.background = 'var(--success)';
+        } else if (type === 'danger') {
+            notification.style.background = 'var(--danger)';
+        } else {
+            notification.style.background = 'var(--warning)';
+        }
+
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+            notification.style.animation = 'fadeOutRight 0.3s ease';
+            setTimeout(() => {
+                notification.remove();
+            }, 300);
+        }, 3000);
+    }
+
+    // Add animations to CSS dynamically
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeOutRight {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+        }
+    `;
+    document.head.appendChild(style);
+});
