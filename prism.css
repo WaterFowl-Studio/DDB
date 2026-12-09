@@ -1,0 +1,50 @@
+/* Cursor-reactive prism glow layered over the existing animated gradient. */
+:root {
+  --prism-x: 50vw;
+  --prism-y: 45vh;
+  --prism-x-soft: 50vw;
+  --prism-y-soft: 45vh;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+}
+
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: -18vmax;
+  content: "";
+  pointer-events: none;
+  opacity: .63;
+  background:
+    radial-gradient(ellipse 29vmax 24vmax at var(--prism-x) var(--prism-y), rgb(255 255 255 / 27%), transparent 72%),
+    radial-gradient(ellipse 36vmax 31vmax at var(--prism-x-soft) var(--prism-y-soft), rgb(255 61 127 / 38%), transparent 70%),
+    conic-gradient(from 25deg at 50% 50%, rgb(255 214 10 / 13%), rgb(61 255 162 / 12%), rgb(62 202 255 / 16%), rgb(173 86 255 / 18%), rgb(255 61 127 / 15%), rgb(255 214 10 / 13%));
+  background-size: 100% 100%, 100% 100%, 150% 150%;
+  background-position: center, center, 50% 50%;
+  filter: saturate(1.35);
+  animation: prism-float 22s ease-in-out infinite alternate;
+  transition: opacity 400ms ease;
+}
+
+.app-card {
+  position: relative;
+  z-index: 1;
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+}
+
+@keyframes prism-float {
+  0% { transform: translate3d(-1.5%, -1%, 0) rotate(-4deg) scale(1); background-position: center, center, 0% 50%; }
+  100% { transform: translate3d(1.5%, 1%, 0) rotate(4deg) scale(1.05); background-position: center, center, 100% 50%; }
+}
+
+@media (pointer: coarse) {
+  body::before { opacity: .48; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; transition: none; }
+}
