@@ -6,10 +6,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#191326">
   <title>DDB — Duck Database</title>
-  <link rel="stylesheet" href="style.css?v=nine-digit-passwords">
-  <link rel="stylesheet" href="prism.css?v=nine-digit-passwords">
-  <script src="script.js?v=nine-digit-passwords" defer></script>
-  <script src="prism.js?v=nine-digit-passwords" defer></script>
+  <link rel="stylesheet" href="style.css?v=three-9-digit-format">
+  <link rel="stylesheet" href="prism.css?v=three-9-digit-format">
+  <script src="script.js?v=three-9-digit-format" defer></script>
+  <script src="prism.js?v=three-9-digit-format" defer></script>
 </head>
 <body>
   <canvas id="wireframe-canvas" aria-hidden="true"></canvas>
@@ -18,6 +18,7 @@
       <h1>DDB</h1>
       <p class="subtitle">Duck Database · AES-256-GCM</p>
     </header>
+
     <div class="tabs" role="tablist" aria-label="Encryption mode">
       <button class="tab is-active" id="encrypt-tab" type="button" role="tab" aria-selected="true" aria-controls="encrypt-panel" tabindex="0">Encrypt</button>
       <button class="tab" id="decrypt-tab" type="button" role="tab" aria-selected="false" aria-controls="decrypt-panel" tabindex="-1">Decrypt</button>
@@ -26,17 +27,24 @@
 
     <section class="panel" id="encrypt-panel" role="tabpanel" aria-labelledby="encrypt-tab" tabindex="0">
       <form id="encrypt-form" novalidate>
-        <div class="field">
-          <label for="encrypt-message">Message to encrypt</label>
-          <textarea id="encrypt-message" rows="5" placeholder="Write your message here…" spellcheck="true"></textarea>
-        </div>
+        <div class="field"><label for="encrypt-message">Message to encrypt</label><textarea id="encrypt-message" rows="5" placeholder="Write your message here…" spellcheck="true"></textarea></div>
         <fieldset class="password-fields">
-          <legend>Three-part numeric password <span class="field-hint">9 digits per field</span></legend>
+          <legend>Three-part password <span class="field-hint">9 characters per field</span></legend>
           <button class="generate-password" type="button" data-prefix="encrypt">Generate secure random password</button>
-          <div class="field"><label for="encrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="encrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" aria-label="Password part 1, exactly 9 digits" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 1">Show</button></div></div>
-          <div class="field"><label for="encrypt-layer-2">Part 2 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="encrypt-layer-2" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" aria-label="Password part 2, exactly 9 digits" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 2">Show</button></div></div>
-          <div class="field"><label for="encrypt-layer-3">Part 3 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="encrypt-layer-3" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" aria-label="Password part 3, exactly 9 digits" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 3">Show</button></div></div>
+
+          <div class="field"><label for="encrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label>
+            <div class="password-control"><input id="encrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 1">Show</button><button class="copy-password" type="button" data-copy-target="encrypt-layer-1" aria-label="Copy password part 1">Copy</button></div>
+          </div>
+
+          <div class="field"><label for="encrypt-layer-2">Part 2 <span class="field-hint">9 symbols</span></label>
+            <div class="password-control"><input id="encrypt-layer-2" type="password" autocomplete="off" maxlength="9" pattern="[!@#$%^&amp;*()_+\-=\\[\]{};:,.?/]{9}" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 2">Show</button><button class="copy-password" type="button" data-copy-target="encrypt-layer-2" aria-label="Copy password part 2">Copy</button></div>
+          </div>
+
+          <div class="field"><label for="encrypt-layer-3">Part 3 <span class="field-hint">9 mixed characters</span></label>
+            <div class="password-control"><input id="encrypt-layer-3" type="password" autocomplete="off" maxlength="9" pattern="[A-Za-z0-9!@#$%^&amp;*()_+\-=\\[\]{};:,.?/]{9}" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 3">Show</button><button class="copy-password" type="button" data-copy-target="encrypt-layer-3" aria-label="Copy password part 3">Copy</button></div>
+          </div>
         </fieldset>
+
         <button class="action-button" type="submit">Encrypt message</button>
         <p class="status" id="encrypt-status" aria-live="polite" aria-atomic="true"></p>
         <div class="field output-field"><label for="encrypt-output">Encrypted output</label><textarea id="encrypt-output" rows="5" readonly spellcheck="false" placeholder="Your encrypted data will appear here…"></textarea></div>
@@ -46,19 +54,28 @@
 
     <section class="panel" id="decrypt-panel" role="tabpanel" aria-labelledby="decrypt-tab" tabindex="0" hidden>
       <form id="decrypt-form" novalidate>
-        <div class="field"><label for="decrypt-data">Encrypted data</label><textarea id="decrypt-data" rows="5" placeholder="Paste v3:salt:iv:ciphertext or older salt:iv:ciphertext…" spellcheck="false"></textarea></div>
+        <div class="field"><label for="decrypt-data">Encrypted data</label><textarea id="decrypt-data" rows="5" placeholder="Paste v3:salt:iv:ciphertext or older ciphertext…" spellcheck="false"></textarea></div>
         <fieldset class="password-fields">
-          <legend>Three-part numeric password <span class="field-hint">9 digits per field</span></legend>
-          <div class="field"><label for="decrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="decrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" aria-label="Password part 1, exactly 9 digits"><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 1">Show</button></div></div>
-          <div class="field"><label for="decrypt-layer-2">Part 2 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="decrypt-layer-2" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" aria-label="Password part 2, exactly 9 digits"><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 2">Show</button></div></div>
-          <div class="field"><label for="decrypt-layer-3">Part 3 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="decrypt-layer-3" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" aria-label="Password part 3, exactly 9 digits"><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 3">Show</button></div></div>
+          <legend>Three-part password <span class="field-hint">9 characters per field</span></legend>
+
+          <div class="field"><label for="decrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label>
+            <div class="password-control"><input id="decrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="9" pattern="[0-9]{9}" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 1">Show</button><button class="copy-password" type="button" data-copy-target="decrypt-layer-1" aria-label="Copy password part 1">Copy</button></div>
+          </div>
+
+          <div class="field"><label for="decrypt-layer-2">Part 2 <span class="field-hint">9 symbols</span></label>
+            <div class="password-control"><input id="decrypt-layer-2" type="password" autocomplete="off" maxlength="9" pattern="[!@#$%^&amp;*()_+\-=\\[\]{};:,.?/]{9}" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 2">Show</button><button class="copy-password" type="button" data-copy-target="decrypt-layer-2" aria-label="Copy password part 2">Copy</button></div>
+          </div>
+
+          <div class="field"><label for="decrypt-layer-3">Part 3 <span class="field-hint">9 mixed characters</span></label>
+            <div class="password-control"><input id="decrypt-layer-3" type="password" autocomplete="off" maxlength="9" pattern="[A-Za-z0-9!@#$%^&amp;*()_+\-=\\[\]{};:,.?/]{9}" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 3">Show</button><button class="copy-password" type="button" data-copy-target="decrypt-layer-3" aria-label="Copy password part 3">Copy</button></div>
+          </div>
         </fieldset>
 
         <details class="legacy-password">
-          <summary>Decrypt older three-layer messages</summary>
+          <summary>Decrypt older password formats</summary>
           <div class="legacy-fields">
             <div class="field"><label for="legacy-layer-1">Old Layer 1 · 6 digits</label><input id="legacy-layer-1" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-            <div class="field"><label for="legacy-layer-2">Old Layer 2 · 8 letters or digits</label><input id="legacy-layer-2" type="password" maxlength="8" autocomplete="off"></div>
+            <div class="field"><label for="legacy-layer-2">Old Layer 2 · 8 letters/digits</label><input id="legacy-layer-2" type="password" maxlength="8" autocomplete="off"></div>
             <div class="field"><label for="legacy-layer-3">Old Layer 3 · 4 symbols</label><input id="legacy-layer-3" type="password" maxlength="4" autocomplete="off"></div>
           </div>
         </details>
@@ -69,6 +86,7 @@
         <button class="secondary-button copy-button" type="button" data-copy-target="decrypt-output">Copy message</button>
       </form>
     </section>
+
     <footer class="app-footer">Thanks to <strong>WaterFowl Studios</strong></footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>

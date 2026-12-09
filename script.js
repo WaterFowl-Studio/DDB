@@ -5,8 +5,9 @@
   const LEGACY_ITERATIONS = 600000;
   const SALT_BYTES = 16;
   const IV_BYTES = 12;
-  const SYMBOLS = '!@#$%^&*()-_=+[]{};:,.?/~';
+  const SYMBOLS = '!@#$%^&*()-_=+[]{};:,.?/';
   const DIGITS = '0123456789';
+  const MIXED = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789' + SYMBOLS;
 
   const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
   const tablist = document.querySelector('[role="tablist"]');
@@ -31,6 +32,7 @@
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () { setActiveTab(tab.id.replace('-tab', ''), false); });
   });
+
   tablist.addEventListener('keydown', function (event) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
@@ -41,47 +43,42 @@
   });
 
   document.addEventListener('click', function (event) {
-    const button = event.target.closest('.toggle-password, .visibility-toggle');
-    if (!button) return;
-    const input = button.dataset.target
-      ? document.getElementById(button.dataset.target)
-      : button.closest('.password-control, .password-input-wrap')?.querySelector('input');
-    if (!input) return;
-    const showing = input.type === 'password';
-    const value = input.value;
-    input.type = showing ? 'text' : 'password';
-    input.value = value;
-    button.textContent = showing ? 'Hide' : 'Show';
-    button.setAttribute('aria-pressed', String(showing));
-    button.setAttribute('aria-controls', input.id);
-    const part = input.id.match(/layer-(\d+)$/);
-    const label = part ? 'password part ' + part[1] : 'password';
-    button.setAttribute('aria-label', (showing ? 'Hide ' : 'Show ') + label);
+    const toggle = event.target.closest('.toggle-password');
+    if (toggle) {
+      const input = toggle.closest('.password-control').querySelector('input');
+      const showing = input.type === 'password';
+      input.type = showing ? 'text' : 'password';
+      toggle.textContent = showing ? 'Hide' : 'Show';
+      toggle.setAttribute('aria-pressed', String(showing));
+    }
   });
 
   function getPassphrase(prefix) {
-    const values = [];
-    for (let part = 1; part <= 3; part += 1) {
-      const value = document.getElementById(prefix + '-layer-' + part).value;
-      if (!/^[0-9]{9}$/.test(value)) {
-        throw new Error('Password part ' + part + ' must contain exactly 9 digits.');
-      }
-      values.push(value);
+    const one = document.getElementById(prefix + '-layer-1').value;
+    const two = document.getElementById(prefix + '-layer-2').value;
+    const three = document.getElementById(prefix + '-layer-3').value;
+
+    if (!/^[0-9]{9}$/.test(one)) throw new Error('Part 1 must contain exactly 9 digits.');
+    if (Array.from(two).length !== 9 || Array.from(two).some(function (char) { return !SYMBOLS.includes(char); })) {
+      throw new Error('Part 2 must contain exactly 9 symbols.');
     }
-    return values.join('');
+    if (Array.from(three).length !== 9 || Array.from(three).some(function (char) { return !MIXED.includes(char); })) {
+      throw new Error('Part 3 must contain exactly 9 letters, digits, or symbols.');
+    }
+    return one + two + three;
   }
 
-  // Uniform cryptographic digit sampling, including leading zeroes.
-  function generateNineDigits() {
-    let result = '';
-    const buffer = new Uint8Array(32);
-    while (result.length < 9) {
-      crypto.getRandomValues(buffer);
-      for (let index = 0; index < buffer.length && result.length < 9; index += 1) {
-        if (buffer[index] < 250) result += String(buffer[index] % 10);
-      }
-    }
-    return result;
+  function randomCharacter(alphabet) {
+    const buffer = new Uint32Array(1);
+    const limit = 0x100000000 - (0x100000000 % alphabet.length);
+    do { crypto.getRandomValues(buffer); } while (buffer[0] >= limit);
+    return alphabet[buffer[0] % alphabet.length];
+  }
+
+  function randomString(alphabet, length) {
+    let value = '';
+    for (let index = 0; index < length; index += 1) value += randomCharacter(alphabet);
+    return value;
   }
 
   document.querySelectorAll('.generate-password').forEach(function (button) {
@@ -91,10 +88,43 @@
         return;
       }
       const prefix = button.dataset.prefix;
-      for (let part = 1; part <= 3; part += 1) {
-        document.getElementById(prefix + '-layer-' + part).value = generateNineDigits();
-      }
+      document.getElementById(prefix + '-layer-1').value = randomString(DIGITS, 9);
+      document.getElementById(prefix + '-layer-2').value = randomString(SYMBOLS, 9);
+      document.getElementById(prefix + '-layer-3').value = randomString(MIXED, 9);
       showToast('Three-part random password generated. Save it before leaving this page.');
+    });
+  });
+
+  async function copyText(value) {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return;
+    }
+    const temporary = document.createElement('textarea');
+    temporary.value = value;
+    temporary.style.position = 'fixed';
+    temporary.style.opacity = '0';
+    document.body.appendChild(temporary);
+    temporary.select();
+    const copied = document.execCommand('copy');
+    temporary.remove();
+    if (!copied) throw new Error('Clipboard copy failed.');
+  }
+
+  document.querySelectorAll('.copy-password').forEach(function (button) {
+    button.addEventListener('click', async function () {
+      const input = document.getElementById(button.dataset.copyTarget);
+      if (!input || !input.value) { showToast('Nothing to copy yet.'); return; }
+      try {
+        await copyText(input.value);
+        const original = button.textContent;
+        button.textContent = 'Copied';
+        button.classList.add('is-copied');
+        showToast('Password part copied.');
+        window.setTimeout(function () { button.textContent = original; button.classList.remove('is-copied'); }, 1400);
+      } catch (_) {
+        showToast('Could not copy.');
+      }
     });
   });
 
@@ -125,14 +155,11 @@
     );
   }
 
-  // Current records use three 9-digit parts, fresh salt and IV, and AES-GCM's appended auth tag.
   async function encryptMessage(message, passphrase) {
     const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
     const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
     const key = await deriveKey(passphrase, salt, 'encrypt', ITERATIONS);
-    const ciphertext = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: iv, tagLength: 128 }, key, new TextEncoder().encode(message)
-    );
+    const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, new TextEncoder().encode(message));
     return ['v3', bytesToBase64(salt), bytesToBase64(iv), bytesToBase64(new Uint8Array(ciphertext))].join(':');
   }
 
@@ -140,31 +167,27 @@
     const one = document.getElementById('legacy-layer-1').value;
     const two = document.getElementById('legacy-layer-2').value;
     const three = document.getElementById('legacy-layer-3').value;
-    if (!/^[0-9]{6}$/.test(one)) throw new Error('Enter the older Layer 1 password (6 digits).');
-    if (!/^[A-Za-z0-9]{8}$/.test(two)) throw new Error('Enter the older Layer 2 password (8 letters or digits).');
-    if (Array.from(three).length !== 4 || Array.from(three).some(function (char) { return !SYMBOLS.includes(char); })) {
-      throw new Error('Enter the older Layer 3 password (4 allowed symbols).');
-    }
+    if (!/^[0-9]{6}$/.test(one)) throw new Error('Enter older Layer 1 (6 digits).');
+    if (!/^[A-Za-z0-9]{8}$/.test(two)) throw new Error('Enter older Layer 2 (8 letters/digits).');
+    if (Array.from(three).length !== 4 || Array.from(three).some(function (char) { return !SYMBOLS.includes(char); })) throw new Error('Enter older Layer 3 (4 symbols).');
     return one + two + three;
   }
 
   async function decryptMessage(encoded, passphrase, iterations) {
     try {
       const parts = encoded.trim().split(':');
-      let saltText;
-      let ivText;
-      let ciphertextText;
+      let saltText, ivText, ciphertextText;
       if (parts.length === 4 && parts[0] === 'v3') {
         saltText = parts[1]; ivText = parts[2]; ciphertextText = parts[3];
       } else if (parts.length === 3) {
         saltText = parts[0]; ivText = parts[1]; ciphertextText = parts[2];
-      } else {
-        throw new Error('Malformed ciphertext.');
-      }
+      } else throw new Error('Malformed ciphertext.');
+
       const salt = base64ToBytes(saltText);
       const iv = base64ToBytes(ivText);
       const ciphertext = base64ToBytes(ciphertextText);
       if (salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length < 16) throw new Error('Malformed ciphertext.');
+
       const key = await deriveKey(passphrase, salt, 'decrypt', iterations);
       const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv, tagLength: 128 }, key, ciphertext);
       return new TextDecoder('utf-8', { fatal: true }).decode(plaintext);
@@ -193,6 +216,7 @@
     const status = document.getElementById(mode + '-status');
     button.disabled = true;
     setStatus(status, '', '');
+
     try {
       if (!window.crypto || !crypto.subtle) throw new Error('Web Crypto is unavailable. Use HTTPS or localhost.');
       if (mode === 'encrypt') {
@@ -221,19 +245,6 @@
   document.getElementById('encrypt-form').addEventListener('submit', function (event) { handleSubmit(event, 'encrypt'); });
   document.getElementById('decrypt-form').addEventListener('submit', function (event) { handleSubmit(event, 'decrypt'); });
 
-  async function copyText(textarea) {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(textarea.value);
-      return;
-    }
-    textarea.focus();
-    textarea.select();
-    textarea.setSelectionRange(0, textarea.value.length);
-    const copied = document.execCommand('copy');
-    textarea.setSelectionRange(0, 0);
-    if (!copied) throw new Error('Clipboard copy failed.');
-  }
-
   function showToast(message) {
     window.clearTimeout(toastTimer);
     toast.textContent = message;
@@ -243,19 +254,16 @@
 
   document.querySelectorAll('.copy-button').forEach(function (button) {
     button.addEventListener('click', async function () {
-      const textarea = document.getElementById(button.dataset.copyTarget || button.dataset.copy);
-      if (!textarea || !textarea.value) { showToast('Nothing to copy yet.'); return; }
+      const target = document.getElementById(button.dataset.copyTarget || button.dataset.copy);
+      if (!target || !target.value) { showToast('Nothing to copy yet.'); return; }
       try {
-        await copyText(textarea);
+        await copyText(target.value);
         const original = button.dataset.originalText || button.textContent.trim();
         button.dataset.originalText = original;
         button.textContent = 'Copied!';
         button.classList.add('is-copied');
         showToast('Copied to clipboard!');
-        window.setTimeout(function () {
-          button.textContent = original;
-          button.classList.remove('is-copied');
-        }, 1600);
+        window.setTimeout(function () { button.textContent = original; button.classList.remove('is-copied'); }, 1600);
       } catch (_) {
         showToast('Could not copy. Please select and copy the text.');
       }
