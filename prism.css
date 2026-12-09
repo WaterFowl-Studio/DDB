@@ -1,10 +1,8 @@
-/* Dark atmospheric base with a moving perspective wireframe and neon prism glow. */
+/* Dark base with a crisp, smoothly moving perspective wireframe. */
 :root {
   --prism-x: 50%;
   --prism-y: 45%;
-  --prism-rotate-x: 0deg;
-  --prism-rotate-y: 0deg;
-  --grid-shift: 0px;
+  --wire-tilt: 0deg;
 }
 
 html { min-height: 100%; background: #070611; }
@@ -15,10 +13,9 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   background: radial-gradient(ellipse at 50% 20%, #17152d 0%, #0a0918 55%, #05050c 100%) !important;
-  perspective: 900px;
 }
 
-/* Bright, localized colored light follows the pointer instead of washing the whole page. */
+/* The glow is a lightweight radial layer; the moving grid uses compositor transforms. */
 body::before {
   position: fixed;
   z-index: 0;
@@ -26,38 +23,37 @@ body::before {
   content: "";
   pointer-events: none;
   background:
-    radial-gradient(ellipse 20rem 16rem at var(--prism-x) var(--prism-y), rgb(255 255 255 / 18%), transparent 68%),
-    radial-gradient(ellipse 31rem 23rem at var(--prism-x) var(--prism-y), rgb(255 40 127 / 25%), transparent 70%),
-    radial-gradient(ellipse 30rem 24rem at calc(100% - var(--prism-x)) calc(100% - var(--prism-y)), rgb(84 75 255 / 20%), transparent 72%),
-    radial-gradient(ellipse 34rem 28rem at 12% 90%, rgb(0 214 225 / 14%), transparent 72%);
+    radial-gradient(ellipse 25rem 19rem at var(--prism-x) var(--prism-y), rgb(255 255 255 / 13%), transparent 68%),
+    radial-gradient(ellipse 38rem 28rem at var(--prism-x) var(--prism-y), rgb(255 32 128 / 17%), transparent 72%),
+    radial-gradient(ellipse 38rem 28rem at calc(100% - var(--prism-x)) calc(100% - var(--prism-y)), rgb(55 127 255 / 15%), transparent 74%),
+    radial-gradient(ellipse 36rem 30rem at 12% 90%, rgb(0 218 231 / 11%), transparent 74%);
   mix-blend-mode: screen;
-  opacity: .95;
-  transition: opacity 300ms ease;
+  opacity: .9;
 }
 
-/* A perspective wireframe floor: the perspective transform gives the lines real depth. */
+/* Perspective mesh: thin individual lines, with a diagonal facet for a wireframe look. */
 body::after {
   position: fixed;
   z-index: 0;
-  top: 26vh;
+  top: 24vh;
   left: -55vw;
   width: 210vw;
-  height: 145vh;
+  height: 150vh;
   content: "";
   pointer-events: none;
   transform-origin: 50% 0;
-  transform: translate3d(0, var(--grid-shift), 0) perspective(560px) rotateX(61deg) rotateY(var(--prism-rotate-y));
+  transform: perspective(620px) rotateX(62deg) rotateY(var(--wire-tilt)) translate3d(0, 0, 0);
   background-image:
-    linear-gradient(to right, rgb(91 225 255 / 48%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 42%) 1px, transparent 1px);
-  background-size: 74px 58px;
+    linear-gradient(to right, rgb(99 231 255 / 72%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(99 231 255 / 58%) 1px, transparent 1px),
+    repeating-linear-gradient(135deg, transparent 0 116px, rgb(255 65 171 / 48%) 117px 118px, transparent 119px 232px);
+  background-size: 64px 64px, 64px 64px, 232px 232px;
   background-position: center top;
-  opacity: .4;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 72%, transparent 100%);
-  filter: drop-shadow(0 0 4px rgb(75 220 255 / 75%)) drop-shadow(0 0 16px rgb(75 124 255 / 30%));
-  animation: wireframe-flow 9s linear infinite;
-  transition: transform 180ms ease-out, opacity 240ms ease;
+  opacity: .34;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 69%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 69%, transparent 100%);
+  animation: wireframe-flow 12s linear infinite;
+  will-change: transform;
 }
 
 .app-card {
@@ -69,17 +65,28 @@ body::after {
   backdrop-filter: blur(20px) saturate(170%);
 }
 
+.app-footer {
+  margin-top: 25px;
+  padding-top: 17px;
+  border-top: 1px solid rgb(255 255 255 / 13%);
+  color: #c9c4d6;
+  text-align: center;
+  font-size: .82rem;
+  letter-spacing: .035em;
+}
+.app-footer strong { color: #ffd60a; font-weight: 750; }
+
 @keyframes wireframe-flow {
-  from { background-position: center 0, center 0; }
-  to { background-position: center 0, center 58px; }
+  from { transform: perspective(620px) rotateX(62deg) rotateY(var(--wire-tilt)) translate3d(0, 0, 0); }
+  to { transform: perspective(620px) rotateX(62deg) rotateY(var(--wire-tilt)) translate3d(0, 64px, 0); }
 }
 
 @media (max-width: 600px) {
-  body::after { opacity: .27; background-size: 58px 48px; }
-  body::before { opacity: .75; }
+  body::after { opacity: .24; background-size: 54px 54px, 54px 54px, 216px 216px; }
+  body::before { opacity: .72; }
+  .app-footer { margin-top: 20px; font-size: .76rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body::after { animation: none; transition: none; }
-  body::before { transition: none; }
+  body::after { animation: none; will-change: auto; }
 }
