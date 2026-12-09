@@ -1,48 +1,69 @@
-/* Cursor-reactive prism glow layered over the existing animated gradient. */
+/* Dark base + visible aurora/prism layers. This overrides the old rainbow body gradient. */
 :root {
-  --prism-x: 50vw;
-  --prism-y: 45vh;
-  --prism-x-soft: 50vw;
-  --prism-y-soft: 45vh;
+  --prism-x: 50%;
+  --prism-y: 45%;
+}
+
+html {
+  background: #080713;
 }
 
 body {
   position: relative;
   isolation: isolate;
+  overflow-x: hidden;
+  background: linear-gradient(145deg, #090817 0%, #11102a 48%, #0a1020 100%) !important;
 }
 
 body::before {
   position: fixed;
-  z-index: -1;
-  inset: -18vmax;
+  z-index: 0;
+  inset: 0;
   content: "";
   pointer-events: none;
-  opacity: .63;
+  opacity: .9;
   background:
-    radial-gradient(ellipse 29vmax 24vmax at var(--prism-x) var(--prism-y), rgb(255 255 255 / 27%), transparent 72%),
-    radial-gradient(ellipse 36vmax 31vmax at var(--prism-x-soft) var(--prism-y-soft), rgb(255 61 127 / 38%), transparent 70%),
-    conic-gradient(from 25deg at 50% 50%, rgb(255 214 10 / 13%), rgb(61 255 162 / 12%), rgb(62 202 255 / 16%), rgb(173 86 255 / 18%), rgb(255 61 127 / 15%), rgb(255 214 10 / 13%));
-  background-size: 100% 100%, 100% 100%, 150% 150%;
-  background-position: center, center, 50% 50%;
-  filter: saturate(1.35);
-  animation: prism-float 22s ease-in-out infinite alternate;
-  transition: opacity 400ms ease;
+    radial-gradient(ellipse 42rem 34rem at var(--prism-x) var(--prism-y), rgb(255 61 127 / 34%), transparent 72%),
+    radial-gradient(ellipse 37rem 32rem at calc(100% - var(--prism-x)) calc(100% - var(--prism-y)), rgb(84 74 255 / 33%), transparent 72%),
+    radial-gradient(ellipse 42rem 34rem at 12% 90%, rgb(0 211 214 / 23%), transparent 72%),
+    conic-gradient(from 25deg at 50% 50%, rgb(255 214 10 / 10%), rgb(61 255 162 / 12%), rgb(56 196 255 / 13%), rgb(151 76 255 / 18%), rgb(255 61 127 / 15%), rgb(255 214 10 / 10%));
+  background-size: 100% 100%, 100% 100%, 100% 100%, 180% 180%;
+  background-position: center, center, center, 0% 50%;
+  filter: saturate(135%);
+  animation: prism-drift 24s ease-in-out infinite alternate;
+  transition: opacity 350ms ease;
+}
+
+body::after {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  opacity: .12;
+  background-image: linear-gradient(rgb(255 255 255 / 10%) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 10%) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 78%);
 }
 
 .app-card {
   position: relative;
   z-index: 1;
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  backdrop-filter: blur(18px) saturate(165%);
+  background: rgb(13 12 27 / 78%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
 }
 
-@keyframes prism-float {
-  0% { transform: translate3d(-1.5%, -1%, 0) rotate(-4deg) scale(1); background-position: center, center, 0% 50%; }
-  100% { transform: translate3d(1.5%, 1%, 0) rotate(4deg) scale(1.05); background-position: center, center, 100% 50%; }
+.toast { z-index: 5; }
+
+@keyframes prism-drift {
+  0% { background-position: center, center, center, 0% 50%; }
+  100% { background-position: center, center, center, 100% 50%; }
 }
 
-@media (pointer: coarse) {
-  body::before { opacity: .48; }
+@media (max-width: 600px) {
+  body::before { opacity: .72; }
+  body::after { background-size: 44px 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
