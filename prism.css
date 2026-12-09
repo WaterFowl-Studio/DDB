@@ -1,21 +1,24 @@
-/* Dark base with a crisp, smoothly moving perspective wireframe. */
+/* Self-moving 3D perspective wireframe — lightweight CSS-only grid animation. */
 :root {
   --prism-x: 50%;
-  --prism-y: 45%;
-  --wire-tilt: 0deg;
+  --wire-yaw: 0deg;
+  --wire-pitch: 58deg;
+  --wire-drift-x: 0px;
+  --wire-drift-y: 0px;
 }
 
-html { min-height: 100%; background: #070611; }
+html { min-height: 100%; background: #05050d; }
 
 body {
   position: relative;
   isolation: isolate;
   min-height: 100vh;
   overflow-x: hidden;
-  background: radial-gradient(ellipse at 50% 20%, #17152d 0%, #0a0918 55%, #05050c 100%) !important;
+  background:
+    radial-gradient(ellipse at 50% 18%, #16142d 0%, #090816 48%, #04040a 100%) !important;
 }
 
-/* The glow is a lightweight radial layer; the moving grid uses compositor transforms. */
+/* Quiet cursor glow. */
 body::before {
   position: fixed;
   z-index: 0;
@@ -23,46 +26,46 @@ body::before {
   content: "";
   pointer-events: none;
   background:
-    radial-gradient(ellipse 25rem 19rem at var(--prism-x) var(--prism-y), rgb(255 255 255 / 13%), transparent 68%),
-    radial-gradient(ellipse 38rem 28rem at var(--prism-x) var(--prism-y), rgb(255 32 128 / 17%), transparent 72%),
-    radial-gradient(ellipse 38rem 28rem at calc(100% - var(--prism-x)) calc(100% - var(--prism-y)), rgb(55 127 255 / 15%), transparent 74%),
-    radial-gradient(ellipse 36rem 30rem at 12% 90%, rgb(0 218 231 / 11%), transparent 74%);
-  mix-blend-mode: screen;
+    radial-gradient(circle 18rem at var(--prism-x) 48%, rgb(77 220 255 / 10%), transparent 70%),
+    radial-gradient(circle 24rem at calc(100% - var(--prism-x)) 72%, rgb(173 72 255 / 8%), transparent 72%);
   opacity: .9;
 }
 
-/* Perspective mesh: thin individual lines, with a diagonal facet for a wireframe look. */
+/* One thin, deeply perspective-transformed wire grid. */
 body::after {
   position: fixed;
   z-index: 0;
-  top: 24vh;
-  left: -55vw;
-  width: 210vw;
-  height: 150vh;
+  left: -35%;
+  bottom: -58vh;
+  width: 170%;
+  height: 112vh;
   content: "";
   pointer-events: none;
-  transform-origin: 50% 0;
-  transform: perspective(620px) rotateX(62deg) rotateY(var(--wire-tilt)) translate3d(0, 0, 0);
+  transform-origin: 50% 100%;
+  transform:
+    translate3d(var(--wire-drift-x), var(--wire-drift-y), 0)
+    perspective(480px)
+    rotateX(var(--wire-pitch))
+    rotateZ(var(--wire-yaw));
   background-image:
-    linear-gradient(to right, rgb(99 231 255 / 72%) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(99 231 255 / 58%) 1px, transparent 1px),
-    repeating-linear-gradient(135deg, transparent 0 116px, rgb(255 65 171 / 48%) 117px 118px, transparent 119px 232px);
-  background-size: 64px 64px, 64px 64px, 232px 232px;
-  background-position: center top;
-  opacity: .34;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 69%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 69%, transparent 100%);
-  animation: wireframe-flow 12s linear infinite;
-  will-change: transform;
+    linear-gradient(to right, rgb(111 232 255 / 88%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(111 232 255 / 68%) 1px, transparent 1px),
+    repeating-linear-gradient(135deg, transparent 0 96px, rgb(255 91 177 / 30%) 97px 98px, transparent 99px 192px);
+  background-size: 52px 52px, 52px 52px, 192px 192px;
+  background-position: 0 0, 0 0, 0 0;
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 0%, #000 68%, transparent 100%);
+  filter: drop-shadow(0 0 3px rgb(79 218 255 / 55%));
+  opacity: .48;
+  animation: wire-grid-drive 7s linear infinite;
+  will-change: transform, background-position;
 }
 
 .app-card {
   position: relative;
   z-index: 2;
   background: rgb(10 9 23 / 84%);
-  box-shadow: 0 32px 90px rgb(0 0 0 / 48%), 0 0 42px rgb(101 94 255 / 9%), inset 0 1px 0 rgb(255 255 255 / 13%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: 0 32px 90px rgb(0 0 0 / 48%), 0 0 42px rgb(101 94 255 / 8%), inset 0 1px 0 rgb(255 255 255 / 13%);
 }
 
 .app-footer {
@@ -74,15 +77,26 @@ body::after {
   font-size: .82rem;
   letter-spacing: .035em;
 }
-.app-footer strong { color: #ffd60a; font-weight: 750; }
+.app-footer strong { color: #ffd60a; }
 
-@keyframes wireframe-flow {
-  from { transform: perspective(620px) rotateX(62deg) rotateY(var(--wire-tilt)) translate3d(0, 0, 0); }
-  to { transform: perspective(620px) rotateX(62deg) rotateY(var(--wire-tilt)) translate3d(0, 64px, 0); }
+@keyframes wire-grid-drive {
+  0% {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  100% {
+    background-position: 52px 52px, 52px 52px, 192px 192px;
+  }
 }
 
 @media (max-width: 600px) {
-  body::after { opacity: .24; background-size: 54px 54px, 54px 54px, 216px 216px; }
+  body::after {
+    left: -48%;
+    width: 196%;
+    height: 105vh;
+    bottom: -50vh;
+    opacity: .38;
+    background-size: 46px 46px, 46px 46px, 184px 184px;
+  }
   body::before { opacity: .72; }
   .app-footer { margin-top: 20px; font-size: .76rem; }
 }
