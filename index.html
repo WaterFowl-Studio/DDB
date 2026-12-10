@@ -9,10 +9,15 @@
   <link rel="stylesheet" href="style.css?v=full-password-fields">
   <link rel="stylesheet" href="prism.css?v=full-password-fields">
   <link rel="stylesheet" href="password-fields.css?v=full-password-fields">
+  <link rel="stylesheet" href="assets/loading-overlay.css?v=1">
   <script src="script.js?v=full-password-fields" defer></script>
   <script src="prism.js?v=full-password-fields" defer></script>
+  <script src="assets/loading-overlay.js?v=1" defer></script>
 </head>
 <body>
+  <div id="loading-overlay" aria-hidden="true">
+    <img src="assets/LoadingGif.gif" alt="">
+  </div>
   <canvas id="wireframe-canvas" aria-hidden="true"></canvas>
   <main class="app-card">
     <header class="app-header">
@@ -31,14 +36,14 @@
         <fieldset class="password-fields">
           <legend>Three-part password <span class="field-hint">9 characters per field</span></legend>
           <button class="generate-password" type="button" data-prefix="encrypt">Generate secure random password</button>
-          <div class="field"><label for="encrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="encrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="9" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 1">Show</button><button class="copy-password" type="button" data-copy-target="encrypt-layer-1" aria-label="Copy password part 1">Copy</button></div></div>
-          <div class="field"><label for="encrypt-layer-2">Part 2 <span class="field-hint">9 symbols</span></label><div class="password-control"><input id="encrypt-layer-2" type="password" autocomplete="off" maxlength="9" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 2">Show</button><button class="copy-password" type="button" data-copy-target="encrypt-layer-2" aria-label="Copy password part 2">Copy</button></div></div>
-          <div class="field"><label for="encrypt-layer-3">Part 3 <span class="field-hint">9 mixed characters</span></label><div class="password-control"><input id="encrypt-layer-3" type="password" autocomplete="off" maxlength="9" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 3">Show</button><button class="copy-password" type="button" data-copy-target="encrypt-layer-3" aria-label="Copy password part 3">Copy</button></div></div>
+          <div class="field"><label for="encrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="encrypt-layer-1" type="password" inputmode="numeric" maxlength="9" autocomplete="off"><button class="toggle-password" type="button" aria-pressed="false">Show</button></div></div>
+          <div class="field"><label for="encrypt-layer-2">Part 2 <span class="field-hint">9 symbols</span></label><div class="password-control"><input id="encrypt-layer-2" type="password" maxlength="9" autocomplete="off"><button class="toggle-password" type="button" aria-pressed="false">Show</button></div></div>
+          <div class="field"><label for="encrypt-layer-3">Part 3 <span class="field-hint">9 mixed characters</span></label><div class="password-control"><input id="encrypt-layer-3" type="password" maxlength="9" autocomplete="off"><button class="toggle-password" type="button" aria-pressed="false">Show</button></div></div>
           <button class="copy-all-keys" type="button" data-copy-keys="encrypt">Copy all keys</button>
         </fieldset>
         <button class="action-button" type="submit">Encrypt message</button>
         <p class="status" id="encrypt-status" aria-live="polite" aria-atomic="true"></p>
-        <div class="field output-field"><label for="encrypt-output">Encrypted output</label><textarea id="encrypt-output" rows="5" readonly spellcheck="false" placeholder="Your encrypted data will appear here…"></textarea></div>
+        <div class="field output-field"><label for="encrypt-output">Encrypted output</label><textarea id="encrypt-output" rows="5" readonly spellcheck="false" placeholder="Your encrypted data will appear here."></textarea></div>
         <button class="secondary-button copy-button" type="button" data-copy-target="encrypt-output">Copy output</button>
       </form>
     </section>
@@ -48,9 +53,9 @@
         <div class="field"><label for="decrypt-data">Encrypted data</label><textarea id="decrypt-data" rows="5" placeholder="Paste v3:salt:iv:ciphertext or older ciphertext…" spellcheck="false"></textarea></div>
         <fieldset class="password-fields">
           <legend>Three-part password <span class="field-hint">9 characters per field</span></legend>
-          <div class="field"><label for="decrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="decrypt-layer-1" type="password" inputmode="numeric" autocomplete="off" maxlength="9" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 1">Show</button><button class="copy-password" type="button" data-copy-target="decrypt-layer-1" aria-label="Copy password part 1">Copy</button></div></div>
-          <div class="field"><label for="decrypt-layer-2">Part 2 <span class="field-hint">9 symbols</span></label><div class="password-control"><input id="decrypt-layer-2" type="password" autocomplete="off" maxlength="9" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 2">Show</button><button class="copy-password" type="button" data-copy-target="decrypt-layer-2" aria-label="Copy password part 2">Copy</button></div></div>
-          <div class="field"><label for="decrypt-layer-3">Part 3 <span class="field-hint">9 mixed characters</span></label><div class="password-control"><input id="decrypt-layer-3" type="password" autocomplete="off" maxlength="9" required><button class="toggle-password" type="button" aria-pressed="false" aria-label="Show password part 3">Show</button><button class="copy-password" type="button" data-copy-target="decrypt-layer-3" aria-label="Copy password part 3">Copy</button></div></div>
+          <div class="field"><label for="decrypt-layer-1">Part 1 <span class="field-hint">9 digits</span></label><div class="password-control"><input id="decrypt-layer-1" type="password" inputmode="numeric" maxlength="9" autocomplete="off"><button class="toggle-password" type="button" aria-pressed="false">Show</button></div></div>
+          <div class="field"><label for="decrypt-layer-2">Part 2 <span class="field-hint">9 symbols</span></label><div class="password-control"><input id="decrypt-layer-2" type="password" maxlength="9" autocomplete="off"><button class="toggle-password" type="button" aria-pressed="false">Show</button></div></div>
+          <div class="field"><label for="decrypt-layer-3">Part 3 <span class="field-hint">9 mixed characters</span></label><div class="password-control"><input id="decrypt-layer-3" type="password" maxlength="9" autocomplete="off"><button class="toggle-password" type="button" aria-pressed="false">Show</button></div></div>
           <button class="copy-all-keys" type="button" data-copy-keys="decrypt">Copy all keys</button>
         </fieldset>
         <details class="legacy-password">
@@ -63,7 +68,7 @@
         </details>
         <button class="action-button" type="submit">Decrypt message</button>
         <p class="status" id="decrypt-status" aria-live="polite" aria-atomic="true"></p>
-        <div class="field output-field"><label for="decrypt-output">Decrypted message</label><textarea id="decrypt-output" rows="5" readonly spellcheck="false" placeholder="Your decrypted message will appear here…"></textarea></div>
+        <div class="field output-field"><label for="decrypt-output">Decrypted message</label><textarea id="decrypt-output" rows="5" readonly spellcheck="false" placeholder="Your decrypted message will appear here."></textarea></div>
         <button class="secondary-button copy-button" type="button" data-copy-target="decrypt-output">Copy message</button>
       </form>
     </section>
